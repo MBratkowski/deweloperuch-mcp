@@ -95,7 +95,7 @@ api.location_search, the same query and limit as search_locations sends)."""
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 PAGES = BASE_URL + "/ceny-ofertowe"
 """Public pages of the service: the only addresses a result may hold (D12, 2026-10-11)."""
-EVENT_KINDS = {"offer", "archived", "restored"}
+EVENT_KINDS = {"offer", "archived", "restored", "area_change"}
 STATS = BASE_URL + "/statystyki"
 """The statistics pages (D12): a government stats_url is ``{STATS}/{location}/dane-rzadowe``
 at a section (moved there on 2026-10-29)."""
@@ -404,6 +404,7 @@ def test_tools_list_has_no_backend_details(mcp: McpLive) -> None:
 # --- search_locations ------------------------------------------------------------------
 
 
+@pytest.mark.smoke("search_locations")
 def test_locations_a_city_gives_its_slug(city_slug: str) -> None:
     assert city_slug == "krakow"
 
@@ -451,6 +452,7 @@ def test_locations_a_too_short_query_is_refused_without_a_request(mcp: McpLive) 
 # --- search_offers ---------------------------------------------------------------------
 
 
+@pytest.mark.smoke("search_offers")
 def test_offers_of_a_city_with_the_defaults(first_page: Call, city_slug: str) -> None:
     result = first_page.data
     items = check_page(result, city_slug)
@@ -694,6 +696,7 @@ def test_offers_district_slug_as_city_is_an_unknown_city(mcp: McpLive) -> None:
 # --- get_investment --------------------------------------------------------------------
 
 
+@pytest.mark.smoke("get_investment")
 def test_investment_with_the_default_limit(investment: Call, offer: dict[str, Any]) -> None:
     result = investment.data
 
@@ -716,6 +719,7 @@ def test_investment_limit_0_is_the_summary(
     assert result["offers_omitted"] == full["offers_returned"] + full["offers_omitted"]
 
 
+@pytest.mark.smoke("get_investment")
 def test_investment_with_history(mcp: McpLive, investment: Call, offer: dict[str, Any]) -> None:
     """[P 2026-10-30] (docs/discovery/endpoints.md, ``map/investments/visible``, 127 of 127
     offers): a history is oldest first, starts at the price minus the change since the
@@ -827,6 +831,7 @@ def test_investment_unknown(mcp: McpLive) -> None:
 # --- get_offer -------------------------------------------------------------------------
 
 
+@pytest.mark.smoke("get_offer")
 def test_offer_with_its_price_history(
     mcp: McpLive, investment: Call, offer: dict[str, Any]
 ) -> None:
@@ -897,6 +902,7 @@ def values(result: dict[str, Any]) -> list[float]:
     return found
 
 
+@pytest.mark.smoke("get_government_statistics")
 def test_government_average_area_of_poland(polska_area: Call) -> None:
     """The page the user showed: polska#gus-srednia-powierzchnia."""
     result = polska_area.data
@@ -1471,6 +1477,7 @@ def check_as_of(result: dict[str, Any]) -> None:
         warnings.warn(f"as_of {as_of} jest starszy niż wczoraj ({today})", stacklevel=2)
 
 
+@pytest.mark.smoke("get_market_statistics")
 def test_market_of_a_city(market: Call, city_slug: str, first_page: Call) -> None:
     """Every active offer of the city in one request (the offer snapshot), only aggregates
     in the result. [W] the snapshot of a city other than the two captured (sopot,
@@ -1613,6 +1620,7 @@ def developer_of_the_country(mcp: McpLive, offer: dict[str, Any]) -> Call:
     return mcp.call_network("get_developer", developer_slug=offer["developer_slug"])
 
 
+@pytest.mark.smoke("get_developer")
 def test_developer_of_the_whole_country(
     developer_of_the_country: Call, offer: dict[str, Any], city_slug: str
 ) -> None:

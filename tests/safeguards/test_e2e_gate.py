@@ -130,6 +130,22 @@ def test_every_e2e_module_is_marked_live(module: Any) -> None:
     assert module.pytestmark.name == "live"
 
 
+def test_the_smoke_tests_cover_every_tool() -> None:
+    """The scheduled run (.github/workflows/live.yml) selects ``live and smoke``: a new tool
+    needs a live test marked ``smoke("<tool>")``."""
+    modules = [importlib.import_module(f"e2e.{path.stem}") for path in E2E.glob("test_*.py")]
+    smoked = {
+        mark.args[0]
+        for module in modules
+        for found in vars(module).values()
+        for mark in getattr(found, "pytestmark", [])
+        if mark.name == "smoke"
+    }
+
+    listing = json.loads((TESTS / "snapshots" / "mcp_tools.json").read_text(encoding="utf-8"))
+    assert smoked == {tool["name"] for tool in listing["tools"]}
+
+
 def test_every_e2e_module_is_listed_here() -> None:
     modules = {path.stem for path in E2E.glob("test_*.py")}
 

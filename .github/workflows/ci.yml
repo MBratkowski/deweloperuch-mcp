@@ -1,6 +1,7 @@
 # Quality gates and offline tests on every push to main and every pull request.
 # Nothing here sends a request to deweloperuch.pl: the tests run with sockets disabled
-# (pytest-socket) and the live suite (tests/e2e) is never run in CI (D10).
+# (pytest-socket) and the live suite (tests/e2e) is skipped (D10). The live check of every
+# tool is a separate scheduled workflow, live.yml.
 name: ci
 
 on:

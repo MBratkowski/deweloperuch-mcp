@@ -156,6 +156,7 @@ def check_periods(periods: list[dict[str, Any]], granularity: str) -> None:
                 assert low <= item[key] <= high, (item["period"], key, item[key])
 
 
+@pytest.mark.smoke("get_transaction_statistics")
 def test_months_of_a_city(months: Call) -> None:
     result = months.data
 

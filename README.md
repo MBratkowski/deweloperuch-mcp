@@ -252,7 +252,7 @@ After an intended output change, refresh the golden outputs with `DEWELOPERUCH_U
 DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e -rs --maxfail=3
 ```
 
-Both the variable and `-m live` are required. Scenarios and request budget: [tests/e2e/README.md](tests/e2e/README.md). Contributing guide and release procedure: [CONTRIBUTING.md](CONTRIBUTING.md).
+Both the variable and `-m live` are required. `-m "live and smoke"` runs only the basic check of every MCP tool (about 20 requests); the workflow [live.yml](.github/workflows/live.yml) does so once a day. Scenarios and request budget: [tests/e2e/README.md](tests/e2e/README.md). Contributing guide and release procedure: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 

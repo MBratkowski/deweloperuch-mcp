@@ -25,7 +25,7 @@ UNKNOWN_DEVELOPER = "nieistniejacy-deweloper-e2e"
 PAGES = BASE_URL + "/ceny-ofertowe"
 STATS = BASE_URL + "/statystyki"
 FILTERS = ("--price-max", "900000", "--area-min", "30", "--sort", "price_asc")
-EVENT_LINE = re.compile(r"  \d{4}-\d{2}-\d{2}  (?:cena|wycofanie|przywrócenie) +\S.*")
+EVENT_LINE = re.compile(r"  \d{4}-\d{2}-\d{2}  (?:cena|wycofanie|przywrócenie|metraż) +\S.*")
 """A price event under its offer (``OfferCliPresenter.event_line``)."""
 
 Cli = Callable[..., Run]

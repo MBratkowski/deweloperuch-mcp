@@ -133,7 +133,7 @@ The service is a community project. Code and tests must keep these rules:
 - Never bypass protections. On 401, 403, 429 or a challenge (captcha, WAF) the client stops and records it; do not add retries or workarounds around that.
 - Never change the `User-Agent` to imitate a browser or hide what the client is. It is `deweloperuch-mcp/<version> (+repository URL)`, defined once in `identity.py`. The service's authors have agreed to the project's use of the service, with no conditions; that is why the client is open about itself, and why it must stay as frugal as above.
 - Honour the cache headers and `Retry-After`.
-- Tests never touch the network (`pytest-socket` enforces it) and use real responses stored in `docs/discovery/samples/` and `tests/fixtures/`. The optional live suite in `tests/e2e/` (`DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e`) sends real requests: run it only when a change really needs it, never in a loop and never in CI.
+- Tests never touch the network (`pytest-socket` enforces it) and use real responses stored in `docs/discovery/samples/` and `tests/fixtures/`. The optional live suite in `tests/e2e/` (`DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e`) sends real requests: run it only when a change really needs it, never in a loop and never in CI. The one exception is the small daily check of every tool, `.github/workflows/live.yml` (D10): do not add live requests to any other workflow.
 
 ## Architecture rules
 
