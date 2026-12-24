@@ -95,7 +95,7 @@ api.location_search, the same query and limit as search_locations sends)."""
 SLUG = re.compile(r"[a-z0-9][a-z0-9-]*")
 PAGES = BASE_URL + "/ceny-ofertowe"
 """Public pages of the service: the only addresses a result may hold (D12, 2026-10-11)."""
-EVENT_KINDS = {"offer", "archived", "restored", "area_change"}
+EVENT_KINDS = {"offer", "archived", "restored", "area_change", "sold", "reserved"}
 STATS = BASE_URL + "/statystyki"
 """The statistics pages (D12): a government stats_url is ``{STATS}/{location}/dane-rzadowe``
 at a section (moved there on 2026-10-29)."""

@@ -23,7 +23,7 @@ LAST_CHANGE_PCT = "Ostatnia zmiana ceny w procentach."
 # change is an `offer` event or a type of its own is [H], so no "first price" here.
 EVENT_KIND = (
     "offer (cena w ofercie), archived (wycofanie), restored (powrót), "
-    "area_change (zmiana metrażu, nie ceny)."
+    "area_change (zmiana metrażu, nie ceny), sold (sprzedaż), reserved (rezerwacja)."
 )
 
 

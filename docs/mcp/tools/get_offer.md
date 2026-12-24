@@ -1,7 +1,7 @@
 # `get_offer`
 > Zwraca jedną ofertę z pełną historią ceny, inwestycją i deweloperem. Użyj, gdy chcesz zobaczyć, jak zmieniała się cena mieszkania. Wymaga offer_id i investment_slug (oba podaje search_offers albo get_investment): samo offer_id nie wystarcza.
 >
-> Zwraca cenę, metraż, cenę za m², status (active albo archived), zmianę od pierwszej ceny, daty, price_history (date, kind: offer, archived, restored albo area_change, price) i price_flags. investment_url i developer_url to strony inwestycji i dewelopera na deweloperuch.pl: podawaj je użytkownikowi jako linki. Do listy ofert jednej inwestycji użyj get_investment.
+> Zwraca cenę, metraż, cenę za m², status (active albo archived), zmianę od pierwszej ceny, daty, price_history (date, kind: offer, archived, restored, area_change, sold albo reserved, price) i price_flags. investment_url i developer_url to strony inwestycji i dewelopera na deweloperuch.pl: podawaj je użytkownikowi jako linki. Do listy ofert jednej inwestycji użyj get_investment.
 >
 > price_flags (na dziś; ceny z offer i restored, wycofanie przerywa cenę; oferta archiwalna do dnia wycofania): lowest_price_30d i lowest_price_90d to najniższa cena obowiązująca w ostatnich 30 i 90 dniach, także ta sprzed okna; price_changes to liczba zmian ceny; largest_drop_pct i largest_rise_pct to największa pojedyncza obniżka i podwyżka w % poprzedniej ceny; suspicious_reduction=true, gdy ostatnia obniżka przyszła do 30 dni po podwyżce, a nowa cena nie jest niższa od najniższej z 30 dni przed nią („promocja” po podwyżce).
 
@@ -20,7 +20,7 @@ Fields: `offer_id`, `name`, `status` (`active` or `archived`), `investment_slug`
 
 `price_flags` (computed as of today from the history; prices come from `offer` and `restored` events, an `archived` event ends the price in effect, and an archived offer is counted up to its withdrawal day): `lowest_price_30d`, `lowest_price_90d` (the lowest price in effect in the last 30 and 90 days, also one set before the window), `price_changes` (the number of price changes), `largest_drop_pct`, `largest_rise_pct` (the largest single drop and rise as a percentage of the previous price), `suspicious_reduction` (`true` when the latest drop came within 30 days after a rise and the new price is not lower than the lowest of the 30 days before it: a "promotion" after a rise). A flag with no basis (e.g. no drop yet) is omitted.
 
-A history event (`price_history[]`): `kind` (`offer` - a price in the offer, `archived` - withdrawal, `restored` - return, `area_change` - the area changed, not the price), optionally `date` and `price`. One offer is a few hundred characters. The links lead to the investment and developer pages, not to a single offer (its page is not confirmed); rules: D12 in [decisions.md](../../decisions.md).
+A history event (`price_history[]`): `kind` (`offer` - a price in the offer, `archived` - withdrawal, `restored` - return, `area_change` - the area changed, not the price, `sold`, `reserved` - named by the service's client, not seen in its data yet), optionally `date` and `price`. One offer is a few hundred characters. The links lead to the investment and developer pages, not to a single offer (its page is not confirmed); rules: D12 in [decisions.md](../../decisions.md).
 
 ## Data limitations
 - The service has no confirmed way from `offer_id` alone to the investment, which is why `investment_slug` is required.

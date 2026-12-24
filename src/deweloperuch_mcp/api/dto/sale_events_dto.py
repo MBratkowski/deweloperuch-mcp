@@ -9,7 +9,9 @@ from deweloperuch_mcp.models.price_history import (
     EVENT_ARCHIVED,
     EVENT_AREA_CHANGE,
     EVENT_OFFER,
+    EVENT_RESERVED,
     EVENT_RESTORED,
+    EVENT_SOLD,
     PriceEvent,
 )
 
@@ -18,6 +20,8 @@ _EVENT_KINDS = {
     "ARCHIVED_EVENT": EVENT_ARCHIVED,
     "RESTORED_EVENT": EVENT_RESTORED,
     "SQM_EVENT": EVENT_AREA_CHANGE,
+    "SOLD_EVENT": EVENT_SOLD,
+    "RESERVED_EVENT": EVENT_RESERVED,
 }
 
 
@@ -51,7 +55,8 @@ class SaleEventDto(Dto):
     @staticmethod
     def _kind(value: str) -> str:
         """``OFFER_EVENT`` -> ``offer``, ``ARCHIVED_EVENT`` -> ``archived``,
-        ``RESTORED_EVENT`` -> ``restored``, ``SQM_EVENT`` -> ``area_change``;
+        ``RESTORED_EVENT`` -> ``restored``, ``SQM_EVENT`` -> ``area_change``,
+        ``SOLD_EVENT`` -> ``sold``, ``RESERVED_EVENT`` -> ``reserved``;
         unknown ones lowercased without ``_event``."""
         return _EVENT_KINDS.get(value, value.lower().removesuffix("_event"))
 

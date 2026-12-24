@@ -24,6 +24,8 @@ def event(
         ("ARCHIVED_EVENT", "archived"),
         ("RESTORED_EVENT", "restored"),
         ("SQM_EVENT", "area_change"),
+        ("SOLD_EVENT", "sold"),
+        ("RESERVED_EVENT", "reserved"),
         ("PRICE_CHANGE_EVENT", "price_change"),
     ],
 )

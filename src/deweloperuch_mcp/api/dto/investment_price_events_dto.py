@@ -20,7 +20,9 @@ from deweloperuch_mcp.models.price_history import (
     EVENT_ARCHIVED,
     EVENT_AREA_CHANGE,
     EVENT_OFFER,
+    EVENT_RESERVED,
     EVENT_RESTORED,
+    EVENT_SOLD,
     PriceEvent,
 )
 
@@ -28,14 +30,17 @@ _EVENT_KINDS = {
     0: EVENT_OFFER,
     1: EVENT_ARCHIVED,
     2: EVENT_RESTORED,
+    3: EVENT_SOLD,
+    4: EVENT_RESERVED,
     5: EVENT_AREA_CHANGE,
 }
 """Event types by their index in a row: 0 ``OFFER_EVENT``, 1 ``ARCHIVED_EVENT``, 2
 ``RESTORED_EVENT`` ([P z kodu], module 80026 of the 2.0 client). [P 2026-10-30] the seven
 events of offer 33103 decoded so equal those ``/api/sale-events?saleId=33103`` names
 (sample ``api.sale_events.v2``): those three types. 5 ``SQM_EVENT`` [P 2026-12-24]: the
-events of offer 273955 equal those of ``/api/sale-events?saleId=273955``. 3 and 4 were
-never seen (T88)."""
+events of offer 273955 equal those of ``/api/sale-events?saleId=273955``. 3
+``SOLD_EVENT`` and 4 ``RESERVED_EVENT`` are known from the client only ([P z kodu
+2026-12-24], module 80026), never seen in an answer (T88)."""
 
 _POSITIONS = ("event_date", "amount", "event_type")
 """What the client reads of a row, by position."""

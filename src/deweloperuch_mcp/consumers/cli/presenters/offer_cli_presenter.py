@@ -15,6 +15,8 @@ _EVENTS = {
     "archived": "wycofanie",
     "restored": "przywrócenie",
     "area_change": "metraż",
+    "sold": "sprzedaż",
+    "reserved": "rezerwacja",
 }
 
 

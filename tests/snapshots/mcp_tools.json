@@ -589,7 +589,7 @@
     {
       "name": "get_offer",
       "title": "Oferta z historią ceny",
-      "description": "Zwraca jedną ofertę z pełną historią ceny, inwestycją i deweloperem. Użyj, gdy chcesz zobaczyć, jak zmieniała się cena mieszkania. Wymaga offer_id i investment_slug (oba podaje search_offers albo get_investment): samo offer_id nie wystarcza.\n\nZwraca cenę, metraż, cenę za m², status (active albo archived), zmianę od pierwszej ceny, daty, price_history (date, kind: offer, archived, restored albo area_change, price) i price_flags. investment_url i developer_url to strony inwestycji i dewelopera na deweloperuch.pl: podawaj je użytkownikowi jako linki. Do listy ofert jednej inwestycji użyj get_investment.\n\nprice_flags (na dziś; ceny z offer i restored, wycofanie przerywa cenę; oferta archiwalna do dnia wycofania): lowest_price_30d i lowest_price_90d to najniższa cena obowiązująca w ostatnich 30 i 90 dniach, także ta sprzed okna; price_changes to liczba zmian ceny; largest_drop_pct i largest_rise_pct to największa pojedyncza obniżka i podwyżka w % poprzedniej ceny; suspicious_reduction=true, gdy ostatnia obniżka przyszła do 30 dni po podwyżce, a nowa cena nie jest niższa od najniższej z 30 dni przed nią („promocja” po podwyżce).",
+      "description": "Zwraca jedną ofertę z pełną historią ceny, inwestycją i deweloperem. Użyj, gdy chcesz zobaczyć, jak zmieniała się cena mieszkania. Wymaga offer_id i investment_slug (oba podaje search_offers albo get_investment): samo offer_id nie wystarcza.\n\nZwraca cenę, metraż, cenę za m², status (active albo archived), zmianę od pierwszej ceny, daty, price_history (date, kind: offer, archived, restored, area_change, sold albo reserved, price) i price_flags. investment_url i developer_url to strony inwestycji i dewelopera na deweloperuch.pl: podawaj je użytkownikowi jako linki. Do listy ofert jednej inwestycji użyj get_investment.\n\nprice_flags (na dziś; ceny z offer i restored, wycofanie przerywa cenę; oferta archiwalna do dnia wycofania): lowest_price_30d i lowest_price_90d to najniższa cena obowiązująca w ostatnich 30 i 90 dniach, także ta sprzed okna; price_changes to liczba zmian ceny; largest_drop_pct i largest_rise_pct to największa pojedyncza obniżka i podwyżka w % poprzedniej ceny; suspicious_reduction=true, gdy ostatnia obniżka przyszła do 30 dni po podwyżce, a nowa cena nie jest niższa od najniższej z 30 dni przed nią („promocja” po podwyżce).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -672,7 +672,7 @@
                 "title": "Date"
               },
               "kind": {
-                "description": "offer (cena w ofercie), archived (wycofanie), restored (powrót), area_change (zmiana metrażu, nie ceny).",
+                "description": "offer (cena w ofercie), archived (wycofanie), restored (powrót), area_change (zmiana metrażu, nie ceny), sold (sprzedaż), reserved (rezerwacja).",
                 "title": "Kind",
                 "type": "string"
               },
@@ -1552,7 +1552,7 @@
                 "title": "Date"
               },
               "kind": {
-                "description": "offer (cena w ofercie), archived (wycofanie), restored (powrót), area_change (zmiana metrażu, nie ceny).",
+                "description": "offer (cena w ofercie), archived (wycofanie), restored (powrót), area_change (zmiana metrażu, nie ceny), sold (sprzedaż), reserved (rezerwacja).",
                 "title": "Kind",
                 "type": "string"
               },
