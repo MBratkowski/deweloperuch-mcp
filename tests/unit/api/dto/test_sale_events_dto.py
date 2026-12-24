@@ -23,6 +23,7 @@ def event(
         ("OFFER_EVENT", "offer"),
         ("ARCHIVED_EVENT", "archived"),
         ("RESTORED_EVENT", "restored"),
+        ("SQM_EVENT", "area_change"),
         ("PRICE_CHANGE_EVENT", "price_change"),
     ],
 )

@@ -39,7 +39,7 @@ class PriceEventView(View):
     date: dt.date | None
     """``None`` only if the service sent no date."""
     kind: str
-    """The service's event type: ``offer``, ``archived`` or ``restored``."""
+    """The event type: ``offer``, ``archived``, ``restored`` or ``area_change``."""
     price: float | None
 
     @classmethod

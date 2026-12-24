@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from deweloperuch_mcp.api.dto.dto import DateText, Dto, Number
 from deweloperuch_mcp.models.price_history import (
     EVENT_ARCHIVED,
+    EVENT_AREA_CHANGE,
     EVENT_OFFER,
     EVENT_RESTORED,
     PriceEvent,
@@ -16,6 +17,7 @@ _EVENT_KINDS = {
     "OFFER_EVENT": EVENT_OFFER,
     "ARCHIVED_EVENT": EVENT_ARCHIVED,
     "RESTORED_EVENT": EVENT_RESTORED,
+    "SQM_EVENT": EVENT_AREA_CHANGE,
 }
 
 
@@ -49,7 +51,8 @@ class SaleEventDto(Dto):
     @staticmethod
     def _kind(value: str) -> str:
         """``OFFER_EVENT`` -> ``offer``, ``ARCHIVED_EVENT`` -> ``archived``,
-        ``RESTORED_EVENT`` -> ``restored``; unknown ones lowercased without ``_event``."""
+        ``RESTORED_EVENT`` -> ``restored``, ``SQM_EVENT`` -> ``area_change``;
+        unknown ones lowercased without ``_event``."""
         return _EVENT_KINDS.get(value, value.lower().removesuffix("_event"))
 
 

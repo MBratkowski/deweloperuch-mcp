@@ -24,8 +24,8 @@ zobaczyć, jak zmieniała się cena mieszkania. Wymaga offer_id i investment_slu
 podaje search_offers albo get_investment): samo offer_id nie wystarcza.
 
 Zwraca cenę, metraż, cenę za m², status (active albo archived), zmianę od pierwszej \
-ceny, daty, price_history (date, kind: offer, archived albo restored, price) i \
-price_flags. investment_url i developer_url to strony inwestycji i dewelopera na \
+ceny, daty, price_history (date, kind: offer, archived, restored albo area_change, \
+price) i price_flags. investment_url i developer_url to strony inwestycji i dewelopera na \
 deweloperuch.pl: podawaj je użytkownikowi jako linki. Do listy ofert jednej inwestycji \
 użyj get_investment.
 

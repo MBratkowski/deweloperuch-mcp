@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+- `get_investment` with `include_history` / `investments get --history` failed („Serwis mógł się zmienić …”) for every investment with an offer whose area had changed: the service added an event type for it. Such an event now has `kind` `area_change` (CLI `metraż`); it is not a price change. In `get_offer` / `offers get` the same event was shown under the service's own name, `sqm`.
+
+### Added
+- Maintenance, not part of the package: the workflow `live.yml` calls every MCP tool against the service once a day (the live tests marked `smoke`, about 20 requests) and fails when one stops working.
+
 ## [0.2.0] - 2026-11-02
 
 ### Added
