@@ -1,0 +1,24 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "Kraków"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": true,
+      "text": "location: oczekiwano polska, powiat (np. powiat-tatrzanski) albo miasto lub miejscowość (np. warszawa, zakopane), małymi literami, bez polskich znaków, z myślnikami zamiast spacji; podano 'Kraków'.",
+      "structured_content": null
+    }
+  ],
+  "log": [
+    [
+      "INFO",
+      "InvalidInputError: location: oczekiwano polska, powiat (np. powiat-tatrzanski) albo miasto lub miejscowość (np. warszawa, zakopane), małymi literami, bez polskich znaków, z myślnikami zamiast spacji; podano 'Kraków'."
+    ]
+  ],
+  "requests": []
+}

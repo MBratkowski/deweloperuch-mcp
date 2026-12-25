@@ -1,0 +1,18 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "polska",
+    "--limit",
+    "0"
+  ],
+  "exit_code": 2,
+  "stdout": [
+    ""
+  ],
+  "stderr": [
+    "Błąd: limit musi być liczbą całkowitą z zakresu 1–380 (liczba miejsc w rankingu), podano 0.",
+    ""
+  ],
+  "requests": []
+}

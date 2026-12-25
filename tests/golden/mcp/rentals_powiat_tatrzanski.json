@@ -1,0 +1,225 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "powiat-tatrzanski",
+        "district": ""
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "powiat tatrzański",
+        "level": "powiat",
+        "count": 5483,
+        "measured_on": "2026-11-28",
+        "change_since_previous": {
+          "since": "2026-10-30",
+          "difference": -95,
+          "percent": -1.7
+        },
+        "change_since_first": {
+          "since": "2026-03-18",
+          "difference": 417,
+          "percent": 8.2
+        },
+        "share_of_poland_pct": 8.28,
+        "rank_in_poland": 4,
+        "powiats_ranked": 374,
+        "measurements": [
+          {
+            "measured_on": "2026-03-18",
+            "count": 5066
+          },
+          {
+            "measured_on": "2026-05-25",
+            "count": 5090
+          },
+          {
+            "measured_on": "2026-06-26",
+            "count": 5101
+          },
+          {
+            "measured_on": "2026-07-22",
+            "count": 5296
+          },
+          {
+            "measured_on": "2026-08-28",
+            "count": 5494
+          },
+          {
+            "measured_on": "2026-09-26",
+            "count": 5527
+          },
+          {
+            "measured_on": "2026-10-30",
+            "count": 5578
+          },
+          {
+            "measured_on": "2026-11-28",
+            "count": 5483
+          }
+        ],
+        "total": 25,
+        "returned": 20,
+        "truncated": true,
+        "places_measured_on": "2026-09-26",
+        "places": [
+          {
+            "rank": 1,
+            "name": "Zakopane",
+            "location": "zakopane",
+            "count": 2942,
+            "share_pct": 53.7
+          },
+          {
+            "rank": 2,
+            "name": "Kościelisko",
+            "location": "koscielisko",
+            "count": 857,
+            "share_pct": 15.7
+          },
+          {
+            "rank": 3,
+            "name": "Białka Tatrzańska",
+            "location": "bialka-tatrzanska",
+            "count": 574,
+            "share_pct": 10.5
+          },
+          {
+            "rank": 4,
+            "name": "Murzasichle",
+            "location": "murzasichle",
+            "count": 192,
+            "share_pct": 3.5
+          },
+          {
+            "rank": 5,
+            "name": "Bukowina Tatrzańska",
+            "location": "bukowina-tatrzanska",
+            "count": 160,
+            "share_pct": 2.9
+          },
+          {
+            "rank": 6,
+            "name": "Biały Dunajec",
+            "location": "bialy-dunajec",
+            "count": 111,
+            "share_pct": 2.0
+          },
+          {
+            "rank": 7,
+            "name": "Witów",
+            "location": "witow",
+            "count": 106,
+            "share_pct": 1.9
+          },
+          {
+            "rank": 8,
+            "name": "Ząb",
+            "location": "zab",
+            "count": 101,
+            "share_pct": 1.8
+          },
+          {
+            "rank": 9,
+            "name": "Suche",
+            "location": "suche",
+            "count": 85,
+            "share_pct": 1.6
+          },
+          {
+            "rank": 10,
+            "name": "Brzegi",
+            "location": "powiat-tatrzanski",
+            "district": "Brzegi",
+            "count": 51,
+            "share_pct": 0.9
+          },
+          {
+            "rank": 11,
+            "name": "Gliczarów Górny",
+            "location": "gliczarow-gorny",
+            "count": 44,
+            "share_pct": 0.8
+          },
+          {
+            "rank": 12,
+            "name": "Małe Ciche",
+            "location": "male-ciche",
+            "count": 34,
+            "share_pct": 0.6
+          },
+          {
+            "rank": 13,
+            "name": "Nowe Bystre",
+            "location": "nowe-bystre",
+            "count": 33,
+            "share_pct": 0.6
+          },
+          {
+            "rank": 13,
+            "name": "Poronin",
+            "location": "poronin",
+            "count": 33,
+            "share_pct": 0.6
+          },
+          {
+            "rank": 15,
+            "name": "Bustryk",
+            "location": "bustryk",
+            "count": 23,
+            "share_pct": 0.4
+          },
+          {
+            "rank": 15,
+            "name": "Dzianisz",
+            "location": "dzianisz",
+            "count": 23,
+            "share_pct": 0.4
+          },
+          {
+            "rank": 17,
+            "name": "Czarna Góra",
+            "location": "czarna-gora",
+            "count": 20,
+            "share_pct": 0.4
+          },
+          {
+            "rank": 18,
+            "name": "Rzepiska",
+            "location": "rzepiska",
+            "count": 19,
+            "share_pct": 0.3
+          },
+          {
+            "rank": 19,
+            "name": "Jurgów",
+            "location": "jurgow",
+            "count": 16,
+            "share_pct": 0.3
+          },
+          {
+            "rank": 20,
+            "name": "Glczarów Górny",
+            "location": "glczarow-gorny",
+            "count": 15,
+            "share_pct": 0.3
+          }
+        ],
+        "hint": "Pokazano 20 z 25 miejsc z największą liczbą obiektów; więcej pokaże większe limit (najwyżej 380).",
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/powiat-tatrzanski/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/powiat-tatrzanski/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

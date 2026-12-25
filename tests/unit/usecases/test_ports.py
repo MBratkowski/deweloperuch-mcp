@@ -14,6 +14,7 @@ from support.fakes.catalogs import (
 from support.fakes.clocks import CLOCK
 from support.fakes.developer_search import FakeDeveloperLinks, FakeDeveloperSearch
 from support.fakes.districts import FakeDistrictDirectory
+from support.fakes.rentals import FakeRentals, FakeRentalsLinks
 from support.fakes.stop import FakeStopControl
 
 
@@ -55,3 +56,10 @@ def test_the_district_fake_is_the_port() -> None:
     directory: ports.DistrictDirectory = FakeDistrictDirectory()
 
     assert isinstance(directory, FakeDistrictDirectory)
+
+
+def test_the_rental_fakes_are_the_ports() -> None:
+    source: ports.ShortTermRentalsSource = FakeRentals()
+    links: ports.ShortTermRentalsLinks = FakeRentalsLinks()
+
+    assert isinstance(source, FakeRentals) and isinstance(links, FakeRentalsLinks)

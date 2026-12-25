@@ -151,6 +151,9 @@ TX = "get_transaction_statistics"
 RANK = "rank_locations"
 
 
+RENTALS = "get_short_term_rentals"
+
+
 BUILDING_TOOL = "get_building"
 
 

@@ -1,7 +1,7 @@
 {
   "server": {
     "name": "deweloperuch",
-    "instructions": "Dane z deweloperuch.pl o mieszkaniach w Polsce. Typowy plan: search_locations (nazwa miejsca -> city_slug), search_offers (oferty w mieście albo dzielnicy, z filtrami), potem get_offer (oferta z historią ceny) albo get_investment (oferty jednej inwestycji). Projekty w mieście i slug inwestycji po nazwie daje search_investments, slug dewelopera po nazwie search_developers (dalej get_developer). Ocena ceny oferty: get_offer (price_flags), potem porównaj z get_market_statistics albo estimate_property_value.\n\nTrzy rodzaje cen, nie mieszaj ich: ofertowe deweloperów (search_offers, get_offer, search_investments, get_investment, get_developer, get_market_statistics); transakcyjne z rejestru RCN (get_transaction_statistics, rank_locations bez indicator, get_building, estimate_property_value; najnowsze okresy są niepełne, get_transaction_statistics oznacza je incomplete, a jego miesiące to tylko rynek wtórny); oficjalne NBP, GUS i Eurostatu, obok cen także mieszkania oddane, bezrobocie i wynagrodzenia (get_government_statistics; porównanie wielu miast w jednym okresie: rank_locations z indicator). location w get_government_statistics: polska, agregat (np. 7-miast) albo slug miasta (małe litery, bez polskich znaków, myślniki); search_locations tylko pomocniczo.\n\nSerwis jest projektem społecznym: pytaj oszczędnie i zawężaj filtry zamiast przeglądać kolejne strony. Gdy błąd narzędzia zawiera STOP, przestań używać tych narzędzi, niczego nie ponawiaj, nie szukaj obejścia i powiedz o tym użytkownikowi, podając powód z komunikatu. Dalsze kroki należą do użytkownika; sam niczego nie odblokowuj ani nie uruchamiaj ponownie. Gdy narzędzie odrzuci argumenty, popraw wskazane pola zgodnie z komunikatem i ponów. Gdy błąd mówi, że serwis mógł się zmienić, nie ponawiaj tego wywołania i powiedz o tym użytkownikowi; inne narzędzia mogą nadal działać. Gdy błąd mówi, że miejscowość istnieje, ale serwis nie ma dla niej danych, nie zgaduj innych slugów: powiedz to użytkownikowi. Pola kończące się na _url to linki do stron deweloperuch.pl: podawaj je użytkownikowi, np. w tabeli ofert."
+    "instructions": "Dane z deweloperuch.pl o mieszkaniach w Polsce. Typowy plan: search_locations (nazwa miejsca -> city_slug), search_offers (oferty w mieście albo dzielnicy, z filtrami), potem get_offer (oferta z historią ceny) albo get_investment (oferty jednej inwestycji). Projekty w mieście i slug inwestycji po nazwie daje search_investments, slug dewelopera po nazwie search_developers (dalej get_developer). Ocena ceny oferty: get_offer (price_flags), potem porównaj z get_market_statistics albo estimate_property_value.\n\nTrzy rodzaje cen, nie mieszaj ich: ofertowe deweloperów (search_offers, get_offer, search_investments, get_investment, get_developer, get_market_statistics); transakcyjne z rejestru RCN (get_transaction_statistics, rank_locations bez indicator, get_building, estimate_property_value; najnowsze okresy są niepełne, get_transaction_statistics oznacza je incomplete, a jego miesiące to tylko rynek wtórny); oficjalne NBP, GUS i Eurostatu, obok cen także mieszkania oddane, bezrobocie i wynagrodzenia (get_government_statistics; porównanie wielu miast w jednym okresie: rank_locations z indicator). location w get_government_statistics: polska, agregat (np. 7-miast) albo slug miasta (małe litery, bez polskich znaków, myślniki); search_locations tylko pomocniczo.\n\nNajem krótkoterminowy (ile jest obiektów, gdzie i jak się to zmienia) daje get_short_term_rentals; cen za noc, obłożenia ani przychodów z najmu serwis nie ma: powiedz to, zamiast je szacować.\n\nSerwis jest projektem społecznym: pytaj oszczędnie i zawężaj filtry zamiast przeglądać kolejne strony. Gdy błąd narzędzia zawiera STOP, przestań używać tych narzędzi, niczego nie ponawiaj, nie szukaj obejścia i powiedz o tym użytkownikowi, podając powód z komunikatu. Dalsze kroki należą do użytkownika; sam niczego nie odblokowuj ani nie uruchamiaj ponownie. Gdy narzędzie odrzuci argumenty, popraw wskazane pola zgodnie z komunikatem i ponów. Gdy błąd mówi, że serwis mógł się zmienić, nie ponawiaj tego wywołania i powiedz o tym użytkownikowi; inne narzędzia mogą nadal działać. Gdy błąd mówi, że miejscowość istnieje, ale serwis nie ma dla niej danych, nie zgaduj innych slugów: powiedz to użytkownikowi. Pola kończące się na _url to linki do stron deweloperuch.pl: podawaj je użytkownikowi, np. w tabeli ofert."
   },
   "tools": [
     {
@@ -4446,6 +4446,454 @@
           "series"
         ],
         "title": "GovernmentStatisticsResult",
+        "type": "object"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_short_term_rentals",
+      "title": "Najem krótkoterminowy",
+      "description": "Zwraca liczbę obiektów najmu krótkoterminowego (ogłoszeń noclegów jak na Airbnb czy Booking) w Polsce, powiecie, mieście albo dzielnicy: ile ich jest, jak zmienia się ich liczba i gdzie jest ich najwięcej. Dla polska daje ranking powiatów. Najmu długoterminowego nie ma w żadnym narzędziu; ceny mieszkań dają search_offers i get_transaction_statistics.\n\nZwraca count z measured_on, measurements (wszystkie pomiary), change_since_previous, change_since_first; dla powiatu i miasta na prawach powiatu także share_of_poland_pct i rank_in_poland; places (ranking powiatów, dzielnic albo miejscowości: count, share_pct, dla powiatów też first_count i change) z total, returned, truncated; hint, note i stats_url (link dla użytkownika).\n\nOgraniczenia: nie ma cen za noc, obłożenia ani przychodów, więc nie wyliczaj z tego opłacalności najmu. Pomiary są mniej więcej co miesiąc od marca 2026 i zależą od sezonu: nie nazywaj zmiany między miesiącami trendem. Dzielnice i mniejsze miejscowości mają jeden pomiar, zwykle starszy niż miasto lub powiat.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": {
+            "description": "polska (cały kraj i ranking powiatów), powiat (powiat-tatrzanski, powiat-pucki) albo miasto lub miejscowość (warszawa, zakopane): nazwa małymi literami bez polskich znaków, z myślnikami zamiast spacji. Powiat, którego nazwa się powtarza, ma dopisek, np. powiat-bielski-slaski. Slugi zwraca pole location w places.",
+            "title": "Miejsce",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Nazwa dzielnicy miasta z location, np. Wola albo Praga-Południe; tylko z miastem. Brak = całe miasto z listą dzielnic (do porównania dzielnic wystarczy jedno takie wywołanie).",
+            "title": "Dzielnica"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Ile pierwszych miejsc rankingu places zwrócić, 1–380, domyślnie 20. 380 = wszystkie powiaty (ok. 55 tys. znaków): tylko gdy użytkownik chce pełnych danych.",
+            "maximum": 380,
+            "minimum": 1,
+            "title": "Liczba miejsc",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "location"
+        ],
+        "title": "get_short_term_rentalsArguments",
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "$defs": {
+          "CountChangeItem": {
+            "properties": {
+              "since": {
+                "description": "Dzień pomiaru, z którym porównano ostatni.",
+                "title": "Since",
+                "type": "string"
+              },
+              "difference": {
+                "description": "Różnica liczby obiektów (ujemna = mniej).",
+                "title": "Difference",
+                "type": "integer"
+              },
+              "percent": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Różnica w procentach.",
+                "title": "Percent"
+              }
+            },
+            "required": [
+              "since",
+              "difference"
+            ],
+            "title": "CountChangeItem",
+            "type": "object"
+          },
+          "RentalMeasurementItem": {
+            "properties": {
+              "measured_on": {
+                "description": "Dzień pomiaru (RRRR-MM-DD).",
+                "title": "Measured On",
+                "type": "string"
+              },
+              "count": {
+                "description": "Liczba obiektów tego dnia.",
+                "title": "Count",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "measured_on",
+              "count"
+            ],
+            "title": "RentalMeasurementItem",
+            "type": "object"
+          },
+          "RentalPlaceItem": {
+            "properties": {
+              "rank": {
+                "description": "Miejsce w rankingu; równe liczby mają to samo miejsce.",
+                "title": "Rank",
+                "type": "integer"
+              },
+              "name": {
+                "description": "Nazwa powiatu, dzielnicy albo miejscowości.",
+                "title": "Name",
+                "type": "string"
+              },
+              "location": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Wartość parametru location, która pokaże to miejsce dokładniej. Brak: kilka powiatów ma tę samą nazwę, a slug nie jest znany.",
+                "title": "Location"
+              },
+              "district": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Wartość parametru district, gdy to dzielnica.",
+                "title": "District"
+              },
+              "count": {
+                "description": "Liczba obiektów w dniu places_measured_on.",
+                "title": "Count",
+                "type": "integer"
+              },
+              "share_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Udział w sumie wszystkich miejsc tej listy, także niepokazanych (%).",
+                "title": "Share Pct"
+              },
+              "first_count": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Liczba obiektów w dniu places_first_measured_on (tylko powiaty).",
+                "title": "First Count"
+              },
+              "change": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "count minus first_count.",
+                "title": "Change"
+              },
+              "change_pct": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "default": null,
+                "description": "Ta zmiana w procentach.",
+                "title": "Change Pct"
+              }
+            },
+            "required": [
+              "rank",
+              "name",
+              "count"
+            ],
+            "title": "RentalPlaceItem",
+            "type": "object"
+          }
+        },
+        "properties": {
+          "name": {
+            "description": "Nazwa miejsca.",
+            "title": "Name",
+            "type": "string"
+          },
+          "level": {
+            "description": "country (Polska), powiat (powiat albo miasto na prawach powiatu) albo locality (dzielnica albo mniejsza miejscowość).",
+            "title": "Level",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Miasto dzielnicy albo powiat miejscowości (tylko locality).",
+            "title": "Parent"
+          },
+          "count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Liczba obiektów w ostatnim pomiarze (measured_on). Brak: serwis nic tu nie znalazł.",
+            "title": "Count"
+          },
+          "measured_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Dzień ostatniego pomiaru (RRRR-MM-DD).",
+            "title": "Measured On"
+          },
+          "change_since_previous": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CountChangeItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Zmiana od poprzedniego pomiaru; brak przy jednym pomiarze."
+          },
+          "change_since_first": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/CountChangeItem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Zmiana od pierwszego pomiaru; brak przy jednym pomiarze."
+          },
+          "share_of_poland_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Udział w obiektach całej Polski (%), tylko powiat.",
+            "title": "Share Of Poland Pct"
+          },
+          "rank_in_poland": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Miejsce wśród powiatów wg liczby obiektów, tylko powiat.",
+            "title": "Rank In Poland"
+          },
+          "powiats_ranked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Liczba powiatów, w których są obiekty (mianownik rank_in_poland).",
+            "title": "Powiats Ranked"
+          },
+          "measurements": {
+            "description": "Wszystkie pomiary tego miejsca, od najstarszego.",
+            "items": {
+              "$ref": "#/$defs/RentalMeasurementItem"
+            },
+            "title": "Measurements",
+            "type": "array"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Wszystkie miejsca z obiektami na liście places, przed obcięciem.",
+            "title": "Total"
+          },
+          "returned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Pozycje w places: pierwsze z rankingu.",
+            "title": "Returned"
+          },
+          "truncated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "true: miejsc jest więcej, niż pokazano; co dalej, mówi hint.",
+            "title": "Truncated"
+          },
+          "places_measured_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Dzień pomiaru w places; dla dzielnic i miejscowości zwykle starszy niż measured_on.",
+            "title": "Places Measured On"
+          },
+          "places_first_measured_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Dzień pomiaru first_count (tylko powiaty).",
+            "title": "Places First Measured On"
+          },
+          "places": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/$defs/RentalPlaceItem"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Ranking miejsc składowych od największej liczby obiektów: powiaty Polski, dzielnice miasta albo miejscowości powiatu. Brak: serwis ich nie podaje.",
+            "title": "Places"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Czego brakuje i dlaczego oraz co zrobić, gdy lista jest obcięta.",
+            "title": "Hint"
+          },
+          "note": {
+            "description": "Czego te liczby nie mówią: przekaż to użytkownikowi.",
+            "title": "Note",
+            "type": "string"
+          },
+          "stats_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Strona z tymi danymi na deweloperuch.pl: podaj ją jako link.",
+            "title": "Stats Url"
+          }
+        },
+        "required": [
+          "name",
+          "level",
+          "measurements",
+          "note"
+        ],
+        "title": "ShortTermRentalsResult",
         "type": "object"
       },
       "annotations": {

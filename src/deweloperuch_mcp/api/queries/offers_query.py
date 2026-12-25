@@ -8,7 +8,7 @@ The one place that knows the list's paths and parameters; the request
 
 - ``/ceny-ofertowe/{city}/mieszkania``: the offers of a city [P 2026-10-31];
 - ``/ceny-ofertowe/{city}/{district}/mieszkania``: the offers of one district of the city
-  [P 2026-10-31, T70], the district by its slug (``_district_slug``, [W]). It replaces
+  [P 2026-10-31, T70], the district by its slug (``NameSlug``, [W]). It replaces
   ``filterDistrict``, which on 2.0 answers the city list without any offers
   [P 2026-10-31].
 
@@ -33,11 +33,10 @@ the parameters added after the ranges is not known [W]; the service does not dep
 as far as seen (the query is a set of named parameters).
 """
 
-import re
-import unicodedata
 from collections.abc import Mapping
 
 from deweloperuch_mcp.api.http.transport import HttpClient
+from deweloperuch_mcp.api.queries.name_slug import NameSlug
 from deweloperuch_mcp.models.offer import OfferSearchCriteria
 from deweloperuch_mcp.models.values import (
     AreaRange,
@@ -111,8 +110,6 @@ SORT_PARAMS: Mapping[OfferSort, tuple[str, str]] = {
 FIRST_PAGE = 1
 """The page sent without a ``page`` parameter."""
 
-_SLUG_WORDS = re.compile(r"[a-z0-9]+")
-
 
 class OffersQuery:
     """The address of the offers list for ``criteria``: ``path()`` and ``params()``."""
@@ -127,7 +124,7 @@ class OffersQuery:
         district = self._criteria.district
         if district is None:
             return f"/ceny-ofertowe/{city}/mieszkania"
-        slug = self._district_slug(district.text)
+        slug = NameSlug.of(district.text)
         return f"/ceny-ofertowe/{city}/{slug}/mieszkania" if slug else None
 
     def params(self) -> Query:
@@ -153,36 +150,6 @@ class OffersQuery:
             params.append(("page", criteria.page.value))
         params.append(("perPage", criteria.per_page.value))
         return params
-
-    @staticmethod
-    def _district_slug(name: str) -> str:
-        """The district's slug in the service's addresses, from its name: ``Praga-Południe``
-        -> ``praga-poludnie``; ``""`` for a name without a Latin letter or a digit.
-
-        [W] pages-rsc.md, the district list: the service addresses a district by an ASCII
-        slug, while the locations search gives only its name. The slug is made here, without
-        a request: Polish letters to ASCII (``ł`` to ``l``, the others without their marks),
-        lowercase, each run of other characters one hyphen, none at the ends.
-
-        Evidence (tests/unit/api/queries/test_offers_query.py): it is the service's own slug
-        for the 36 districts the service named with one on 2026-10-31, 18 of Warszawa and 18
-        of Kraków. For the 18 of Warszawa the whole path is compared with the ``href`` of the
-        prop ``items`` of the city's offers list (tests/fixtures/rsc/offers_warszawa_20261031
-        .rsc); for both cities the slug with ``{name, slug}`` of ``city-districts``
-        (tests/fixtures/api/city_districts_*_tx_20261031.json). The live suite checks it on
-        Praga-Południe. The service's rule for districts is not known.
-
-        The client's slugify of an offer's name [P z kodu] (pages-rsc.md, the offer report:
-        "Polish characters → ASCII, lowercase, remove everything except ``[a-z0-9\\s-]``,
-        spaces → ``-``") gives the same 36 slugs. It differs on what no district seen has:
-        it removes punctuation and turns each space into a hyphen, so ``Św.Katarzyny`` is
-        ``swkatarzyny`` there and ``sw-katarzyny`` here, ``Praga - Południe``
-        ``praga---poludnie`` there and ``praga-poludnie`` here. Which the service would use
-        for such a name is not known [H]; a wrong guess reads as an unknown district.
-        """
-        folded = unicodedata.normalize("NFKD", name.lower().replace("ł", "l"))
-        plain = "".join(char for char in folded if not unicodedata.combining(char))
-        return "-".join(_SLUG_WORDS.findall(plain))
 
     @staticmethod
     def _bounds(found: PriceRange | AreaRange | PricePerM2Range, sentinel: int) -> str:

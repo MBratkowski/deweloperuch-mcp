@@ -1,0 +1,25 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "powiat-pucki",
+        "district": "Hel"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": true,
+      "text": "district działa tylko z miastem w location (np. location=warszawa, district=Wola); dla polska i powiatów pomiń district.",
+      "structured_content": null
+    }
+  ],
+  "log": [
+    [
+      "INFO",
+      "InvalidInputError: district działa tylko z miastem w location (np. location=warszawa, district=Wola); dla polska i powiatów pomiń district."
+    ]
+  ],
+  "requests": []
+}

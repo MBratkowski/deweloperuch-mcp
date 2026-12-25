@@ -1,0 +1,27 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "warszawa",
+        "district": "Nieznana"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": true,
+      "text": "Serwis nie ma danych o najmie krótkoterminowym dla dzielnicy 'Nieznana' w 'warszawa'. Nazwy dzielnic, które zna, pokaże to samo zapytanie z location=warszawa bez district; jeśli i ono się nie uda, slug miasta jest błędny.",
+      "structured_content": null
+    }
+  ],
+  "log": [
+    [
+      "INFO",
+      "NotFoundError: Serwis nie ma danych o najmie krótkoterminowym dla dzielnicy 'Nieznana' w 'warszawa'. Nazwy dzielnic, które zna, pokaże to samo zapytanie z location=warszawa bez district; jeśli i ono się nie uda, slug miasta jest błędny. Szczegóły: /statystyki/warszawa/nieznana/najem-krotkoterminowy?_rsc=: HTTP 404, text/x-component"
+    ]
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/warszawa/nieznana/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}

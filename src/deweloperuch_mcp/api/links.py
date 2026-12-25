@@ -21,18 +21,21 @@ cases ask this port for them (D13).
 import re
 
 from deweloperuch_mcp.api.adapters.developer_profile_api import DeveloperProfileApi
+from deweloperuch_mcp.api.adapters.short_term_rentals_api import ShortTermRentalsApi
 from deweloperuch_mcp.api.http.transport import HttpClient
 from deweloperuch_mcp.api.queries.offers_query import OffersQuery
 from deweloperuch_mcp.identity import BASE_URL
 from deweloperuch_mcp.models.building import BuildingRef
 from deweloperuch_mcp.models.offer import InvestmentRef, OfferSearchCriteria
+from deweloperuch_mcp.models.short_term_rentals import RentalLocation
 from deweloperuch_mcp.models.transaction_series import TransactionCity
-from deweloperuch_mcp.models.values import CitySlug, LocationSlug
+from deweloperuch_mcp.models.values import CitySlug, DistrictName, LocationSlug
 
 
 class ServicePageLinks:
     """``usecases.ports.PageLinks`` of the service (with ``DeveloperLinks``,
-    ``BuildingPageLinks``, ``RankingLinks`` and ``TransactionStatisticsLinks``)."""
+    ``BuildingPageLinks``, ``RankingLinks``, ``TransactionStatisticsLinks``
+    and ``ShortTermRentalsLinks``)."""
 
     def offers_list(self, criteria: OfferSearchCriteria) -> str | None:
         """The request the client sends for ``criteria`` (``OffersQuery``), without
@@ -75,6 +78,14 @@ class ServicePageLinks:
     def transaction_statistics(self, city: TransactionCity) -> str | None:
         """``usecases.ports.TransactionStatisticsLinks``."""
         return self._transaction_stats_url(city.value)
+
+    def short_term_rentals(
+        self, location: RentalLocation, district: DistrictName | None
+    ) -> str | None:
+        """``usecases.ports.ShortTermRentalsLinks``: the page the client reads
+        [P 2026-12-25]."""
+        path = ShortTermRentalsApi.path(location, district)
+        return None if path is None else BASE_URL + path
 
     @staticmethod
     def _developer_url(city_slug: str | None, developer_slug: str | None) -> str | None:

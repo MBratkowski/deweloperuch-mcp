@@ -1,0 +1,37 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "warszawa",
+        "district": "Wola",
+        "limit": null
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "Wola",
+        "level": "locality",
+        "parent": "Warszawa",
+        "count": 1924,
+        "measured_on": "2026-09-26",
+        "measurements": [
+          {
+            "measured_on": "2026-09-26",
+            "count": 1924
+          }
+        ],
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/warszawa/wola/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/warszawa/wola/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}

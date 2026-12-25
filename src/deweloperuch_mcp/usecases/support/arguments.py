@@ -73,6 +73,7 @@ PARAMETERS: Mapping[ValueName, str] = {
     ValueName.MIN_TRANSACTIONS: "min_transactions",
     ValueName.RANKING_MARKET: "market",
     ValueName.INDICATOR: "indicator",
+    ValueName.RENTAL_LOCATION: "location",
     ValueName.RENTAL_PLACES_LIMIT: "limit",
     ValueName.BUILDING: "building_slug",
     ValueName.UNITS_LIMIT: "limit",
@@ -101,6 +102,10 @@ _SLUGS: Mapping[ValueName, str] = {
     ValueName.STATISTICS_LOCATION: (
         "polska, agregat (7-miast, 10-miast, 6-miast-bez-warszawy) albo slug miasta bez "
         "polskich znaków, np. warszawa, krakow, jastrzebie-zdroj (Jastrzębie-Zdrój)"
+    ),
+    ValueName.RENTAL_LOCATION: (
+        "polska, powiat (np. powiat-tatrzanski) albo miasto lub miejscowość (np. warszawa, "
+        "zakopane), małymi literami, bez polskich znaków, z myślnikami zamiast spacji"
     ),
     ValueName.INVESTMENTS_CITY: (
         "slug jednego miasta (np. warszawa, sopot; nie polska); slug podaje search_locations"

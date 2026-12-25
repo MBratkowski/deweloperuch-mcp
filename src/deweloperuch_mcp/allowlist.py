@@ -66,6 +66,7 @@ API_PATHS = (
     "/api/city-transaction-stats",
     "/api/announcement-stats",
     "/api/statystyki/gov-map-stats",
+    "/api/statystyki/str/polska",
     # 5. Wycena
     "/api/standalone-valuation",
 )
@@ -97,6 +98,7 @@ LONG_CACHE_PATHS = (
     "/api/avg-price-trend/city/{citySlug}",
     "/api/statystyki/powiat-map-stats",
     "/api/statystyki/gov-map-stats",
+    "/api/statystyki/str/polska",
 )
 
 PAGE_ROUTES = (
@@ -121,6 +123,8 @@ PAGE_ROUTES = (
     "/statystyki/portale-ogloszeniowe/{type}/{region}",
     "/statystyki/{location}/transakcje",
     "/statystyki/{location}/dane-rzadowe",
+    "/statystyki/{location}/najem-krotkoterminowy",
+    "/statystyki/{city}/{district}/najem-krotkoterminowy",
     # Inne
     "/zglos-dewelopera/mapa-zgloszen",
 )

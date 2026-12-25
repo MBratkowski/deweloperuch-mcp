@@ -1,0 +1,132 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "polska",
+        "limit": 5
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "Polska",
+        "level": "country",
+        "count": 66180,
+        "measured_on": "2026-11-28",
+        "change_since_previous": {
+          "since": "2026-10-30",
+          "difference": -674,
+          "percent": -1.0
+        },
+        "change_since_first": {
+          "since": "2026-03-18",
+          "difference": 2311,
+          "percent": 3.6
+        },
+        "measurements": [
+          {
+            "measured_on": "2026-03-18",
+            "count": 63869
+          },
+          {
+            "measured_on": "2026-05-25",
+            "count": 64480
+          },
+          {
+            "measured_on": "2026-06-26",
+            "count": 66118
+          },
+          {
+            "measured_on": "2026-07-22",
+            "count": 66312
+          },
+          {
+            "measured_on": "2026-08-28",
+            "count": 68556
+          },
+          {
+            "measured_on": "2026-09-26",
+            "count": 67042
+          },
+          {
+            "measured_on": "2026-10-30",
+            "count": 66854
+          },
+          {
+            "measured_on": "2026-11-28",
+            "count": 66180
+          }
+        ],
+        "total": 374,
+        "returned": 5,
+        "truncated": true,
+        "places_measured_on": "2026-11-28",
+        "places_first_measured_on": "2026-03-18",
+        "places": [
+          {
+            "rank": 1,
+            "name": "Warszawa",
+            "location": "warszawa",
+            "count": 8203,
+            "share_pct": 12.4,
+            "first_count": 8079,
+            "change": 124,
+            "change_pct": 1.5
+          },
+          {
+            "rank": 2,
+            "name": "Kraków",
+            "location": "krakow",
+            "count": 6275,
+            "share_pct": 9.5,
+            "first_count": 5904,
+            "change": 371,
+            "change_pct": 6.3
+          },
+          {
+            "rank": 3,
+            "name": "Gdańsk",
+            "location": "gdansk",
+            "count": 5566,
+            "share_pct": 8.4,
+            "first_count": 5365,
+            "change": 201,
+            "change_pct": 3.7
+          },
+          {
+            "rank": 4,
+            "name": "powiat tatrzański",
+            "location": "powiat-tatrzanski",
+            "count": 5483,
+            "share_pct": 8.3,
+            "first_count": 5066,
+            "change": 417,
+            "change_pct": 8.2
+          },
+          {
+            "rank": 5,
+            "name": "Wrocław",
+            "location": "wroclaw",
+            "count": 2888,
+            "share_pct": 4.4,
+            "first_count": 2984,
+            "change": -96,
+            "change_pct": -3.2
+          }
+        ],
+        "hint": "Pokazano 5 z 374 miejsc z największą liczbą obiektów; więcej pokaże większe limit (najwyżej 380).",
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/polska/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/polska/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

@@ -15,7 +15,7 @@ def _folded(name: str) -> str:
     or other characters: ``Praga - Północ`` -> ``pragapolnoc``.
 
     Only the nine Polish letters are mapped, on purpose: the models may not import
-    ``unicodedata`` (tests/architecture), while the slug of ``OffersQuery._district_slug``
+    ``unicodedata`` (tests/architecture), while the slug of ``NameSlug`` (api)
     strips every mark (NFKD). The two agree on Polish names; another letter with a mark
     (``ü``) is dropped here from both names compared, not mapped to its base letter.
     """

@@ -1,11 +1,12 @@
 """``deweloperuch-mcp``: the MCP server over the use cases (D13), stdio only (U3).
 
 An MCP client starts the server and talks to it over stdin/stdout; it has no options
-besides ``--help``. Thirteen read-only tools (``TOOLS``): ``search_locations``,
+besides ``--help``. Fourteen read-only tools (``TOOLS``): ``search_locations``,
 ``search_offers``, ``get_offer``, ``search_investments``, ``get_investment``,
 ``search_developers``, ``get_developer``, ``get_market_statistics``,
 ``get_transaction_statistics``, ``rank_locations``, ``get_building``,
-``estimate_property_value``, ``get_government_statistics``. Four prompts (``PROMPTS``),
+``estimate_property_value``, ``get_government_statistics``,
+``get_short_term_rentals``. Four prompts (``PROMPTS``),
 conversation starters a person picks in the client: ``znajdz_mieszkanie``,
 ``ocen_oferte``, ``przeswietl_dewelopera``, ``porownaj_miasta``; each is one user
 message that names the tools to use, and calls none itself.
@@ -73,6 +74,9 @@ from deweloperuch_mcp.consumers.mcp.tools.get_government_statistics_tool import 
 from deweloperuch_mcp.consumers.mcp.tools.get_investment_tool import GetInvestmentTool
 from deweloperuch_mcp.consumers.mcp.tools.get_market_statistics_tool import GetMarketStatisticsTool
 from deweloperuch_mcp.consumers.mcp.tools.get_offer_tool import GetOfferTool
+from deweloperuch_mcp.consumers.mcp.tools.get_short_term_rentals_tool import (
+    GetShortTermRentalsTool,
+)
 from deweloperuch_mcp.consumers.mcp.tools.get_transaction_statistics_tool import (
     GetTransactionStatisticsTool,
 )
@@ -109,6 +113,10 @@ INSTRUCTIONS = (
     "(np. 7-miast) albo slug miasta (małe litery, bez polskich znaków, myślniki); "
     "search_locations tylko pomocniczo.\n"
     "\n"
+    "Najem krótkoterminowy (ile jest obiektów, gdzie i jak się to zmienia) daje "
+    "get_short_term_rentals; cen za noc, obłożenia ani przychodów z najmu serwis nie ma: "
+    "powiedz to, zamiast je szacować.\n"
+    "\n"
     "Serwis jest projektem społecznym: pytaj oszczędnie i zawężaj filtry zamiast przeglądać "
     "kolejne strony. Gdy błąd narzędzia zawiera STOP, przestań używać tych narzędzi, niczego "
     "nie ponawiaj, nie szukaj obejścia i powiedz o tym użytkownikowi, podając powód z "
@@ -137,6 +145,7 @@ TOOLS: tuple[ToolBase, ...] = (
     GetBuildingTool(),
     EstimatePropertyValueTool(),
     GetGovernmentStatisticsTool(),
+    GetShortTermRentalsTool(),
 )
 """The tools in the order ``tools/list`` gives them."""
 

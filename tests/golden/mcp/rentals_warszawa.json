@@ -1,0 +1,108 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "Warszawa",
+        "limit": " 3 "
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "Warszawa",
+        "level": "powiat",
+        "count": 8203,
+        "measured_on": "2026-11-28",
+        "change_since_previous": {
+          "since": "2026-10-30",
+          "difference": -91,
+          "percent": -1.1
+        },
+        "change_since_first": {
+          "since": "2026-03-18",
+          "difference": 124,
+          "percent": 1.5
+        },
+        "share_of_poland_pct": 12.39,
+        "rank_in_poland": 1,
+        "powiats_ranked": 374,
+        "measurements": [
+          {
+            "measured_on": "2026-03-18",
+            "count": 8079
+          },
+          {
+            "measured_on": "2026-05-25",
+            "count": 8196
+          },
+          {
+            "measured_on": "2026-06-26",
+            "count": 8337
+          },
+          {
+            "measured_on": "2026-07-22",
+            "count": 8221
+          },
+          {
+            "measured_on": "2026-08-28",
+            "count": 8331
+          },
+          {
+            "measured_on": "2026-09-26",
+            "count": 8147
+          },
+          {
+            "measured_on": "2026-10-30",
+            "count": 8294
+          },
+          {
+            "measured_on": "2026-11-28",
+            "count": 8203
+          }
+        ],
+        "total": 18,
+        "returned": 3,
+        "truncated": true,
+        "places_measured_on": "2026-09-26",
+        "places": [
+          {
+            "rank": 1,
+            "name": "Śródmieście",
+            "location": "warszawa",
+            "district": "Śródmieście",
+            "count": 2739,
+            "share_pct": 33.6
+          },
+          {
+            "rank": 2,
+            "name": "Wola",
+            "location": "warszawa",
+            "district": "Wola",
+            "count": 1924,
+            "share_pct": 23.6
+          },
+          {
+            "rank": 3,
+            "name": "Mokotów",
+            "location": "warszawa",
+            "district": "Mokotów",
+            "count": 801,
+            "share_pct": 9.8
+          }
+        ],
+        "hint": "Pokazano 3 z 18 miejsc z największą liczbą obiektów; więcej pokaże większe limit (najwyżej 380).",
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/warszawa/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/warszawa/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

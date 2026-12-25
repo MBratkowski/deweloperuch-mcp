@@ -20,6 +20,7 @@
     deweloperuch stats cities [--level city|powiat] [--sort transactions_desc|
         price_per_m2_desc|price_per_m2_asc] [--limit N] [--min-transactions N] [--json]
     deweloperuch stats government LOCATION DATASET [--periods N] [--json]
+    deweloperuch stats rentals LOCATION [--district NAME] [--limit N] [--json]
     deweloperuch stop status [--json]
     deweloperuch stop clear
     deweloperuch skill install [--agent AGENT] [--project | --user] [--dir PATH] [--force]
@@ -45,6 +46,7 @@ from deweloperuch_mcp.consumers.cli.commands.offers_commands import offers_app
 from deweloperuch_mcp.consumers.cli.commands.skill_commands import skill_app
 from deweloperuch_mcp.consumers.cli.commands.stats_cities_commands import stats_cities
 from deweloperuch_mcp.consumers.cli.commands.stats_commands import stats_app
+from deweloperuch_mcp.consumers.cli.commands.stats_rentals_commands import stats_rentals
 from deweloperuch_mcp.consumers.cli.commands.stats_transactions_commands import stats_transactions
 from deweloperuch_mcp.consumers.cli.commands.stop_commands import stop_app
 from deweloperuch_mcp.consumers.cli.commands.valuation_commands import valuation_app
@@ -61,6 +63,7 @@ app = typer.Typer(
 )
 stats_app.command("transactions")(stats_transactions)
 stats_app.command("cities")(stats_cities)
+stats_app.command("rentals")(stats_rentals)
 app.add_typer(locations_app, name="locations")
 app.add_typer(offers_app, name="offers")
 app.add_typer(investments_app, name="investments")

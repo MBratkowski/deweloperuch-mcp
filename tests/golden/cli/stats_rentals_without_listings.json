@@ -1,0 +1,21 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "powiat-mlawski"
+  ],
+  "exit_code": 0,
+  "stdout": [
+    "powiat mławski: obiekty najmu krótkoterminowego: brak.",
+    "Wskazówka: Serwis nie znalazł w tym miejscu żadnych obiektów najmu krótkoterminowego i nie podaje daty pomiaru.",
+    "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+    "Strona na deweloperuch.pl: https://deweloperuch.pl/statystyki/powiat-mlawski/najem-krotkoterminowy",
+    ""
+  ],
+  "stderr": [
+    ""
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/powiat-mlawski/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}
