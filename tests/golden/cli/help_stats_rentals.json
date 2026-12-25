@@ -1,0 +1,34 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "--help"
+  ],
+  "exit_code": 0,
+  "stdout": [
+    "                                                                                                    ",
+    " Usage: deweloperuch stats rentals [OPTIONS] {location}                                             ",
+    "                                                                                                    ",
+    " Pokaż, ile jest obiektów najmu krótkoterminowego w Polsce, powiecie, mieście albo dzielnicy, jak   ",
+    " zmieniała się ich liczba i gdzie jest ich najwięcej.                                               ",
+    "                                                                                                    ",
+    "╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────────╮",
+    "│ *    location      <str>  polska, powiat (np. powiat-tatrzanski) albo miasto (np. warszawa,      │",
+    "│                           zakopane).                                                             │",
+    "│                           [required]                                                             │",
+    "╰──────────────────────────────────────────────────────────────────────────────────────────────────╯",
+    "╭─ Options ────────────────────────────────────────────────────────────────────────────────────────╮",
+    "│ --district        <str>  Dzielnica miasta, np. Wola.                                             │",
+    "│ --limit           <int>  Ile miejsc rankingu pokazać, 1–380 (380: wszystkie powiaty).            │",
+    "│                          [default: 20]                                                           │",
+    "│ --json                   Wypisz wynik jako JSON (model domenowy).                                │",
+    "│ --help                   Show this message and exit.                                             │",
+    "╰──────────────────────────────────────────────────────────────────────────────────────────────────╯",
+    "",
+    ""
+  ],
+  "stderr": [
+    ""
+  ],
+  "requests": []
+}

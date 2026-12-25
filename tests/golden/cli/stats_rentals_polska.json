@@ -1,0 +1,41 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "polska",
+    "--limit",
+    "5"
+  ],
+  "exit_code": 0,
+  "stdout": [
+    "Polska: obiekty najmu krótkoterminowego: 66 180 (2026-11-28).",
+    "Zmiana od poprzedniego pomiaru (2026-10-30): -674 (-1%).",
+    "Zmiana od pierwszego pomiaru (2026-03-18): +2 311 (+3,6%).",
+    "Wskazówka: Pokazano 5 z 374 miejsc z największą liczbą obiektów; więcej pokaże większe limit (najwyżej 380).",
+    "Pomiary:",
+    "  2026-03-18  63 869",
+    "  2026-05-25  64 480",
+    "  2026-06-26  66 118",
+    "  2026-07-22  66 312",
+    "  2026-08-28  68 556",
+    "  2026-09-26  67 042",
+    "  2026-10-30  66 854",
+    "  2026-11-28  66 180",
+    "Najwięcej obiektów (pokazano 5 z 374, stan z 2026-11-28):",
+    "1. Warszawa [warszawa] · 8 203 · 12,4% · od pierwszego pomiaru +124 (+1,5%)",
+    "2. Kraków [krakow] · 6 275 · 9,5% · od pierwszego pomiaru +371 (+6,3%)",
+    "3. Gdańsk [gdansk] · 5 566 · 8,4% · od pierwszego pomiaru +201 (+3,7%)",
+    "4. powiat tatrzański [powiat-tatrzanski] · 5 483 · 8,3% · od pierwszego pomiaru +417 (+8,2%)",
+    "5. Wrocław [wroclaw] · 2 888 · 4,4% · od pierwszego pomiaru -96 (-3,2%)",
+    "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+    "Strona na deweloperuch.pl: https://deweloperuch.pl/statystyki/polska/najem-krotkoterminowy",
+    ""
+  ],
+  "stderr": [
+    ""
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/polska/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

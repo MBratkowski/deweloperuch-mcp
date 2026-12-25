@@ -37,6 +37,7 @@ from e2e import (
     test_live_mcp,
     test_live_rankings,
     test_live_recon,
+    test_live_rentals,
     test_live_transactions,
     test_live_valuation,
 )
@@ -124,6 +125,7 @@ def test_with_both_nothing_is_skipped(monkeypatch: pytest.MonkeyPatch) -> None:
         test_live_buildings,
         test_live_valuation,
         test_live_districts,
+        test_live_rentals,
     ],
 )
 def test_every_e2e_module_is_marked_live(module: Any) -> None:
@@ -160,6 +162,7 @@ def test_every_e2e_module_is_listed_here() -> None:
         "test_live_buildings",
         "test_live_valuation",
         "test_live_districts",
+        "test_live_rentals",
     }
 
 

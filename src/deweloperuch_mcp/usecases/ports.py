@@ -38,6 +38,7 @@ from deweloperuch_mcp.models.market_statistics import CityOffers
 from deweloperuch_mcp.models.offer import InvestmentRef, OfferSearchCriteria, OfferSearchPage
 from deweloperuch_mcp.models.place import Place
 from deweloperuch_mcp.models.price_history import PriceEvent
+from deweloperuch_mcp.models.short_term_rentals import RentalArea, RentalBreakdown, RentalLocation
 from deweloperuch_mcp.models.transaction_series import (
     Granularity,
     TransactionCity,
@@ -47,6 +48,7 @@ from deweloperuch_mcp.models.valuation import Valuation, ValuationSubject
 from deweloperuch_mcp.models.values import (
     CitySlug,
     DeveloperSlug,
+    DistrictName,
     InvestmentSlug,
     LocationQuery,
     LocationSlug,
@@ -316,4 +318,32 @@ class PlaceDirectory(Protocol):
 
     def lookup(self, slug: Slug) -> Place | None:
         """The place whose slug is ``slug``; ``None`` when the service knows no such place."""
+        ...
+
+
+class ShortTermRentalsSource(Protocol):
+    """Short-term rental listings, as the service counts them about once a month."""
+
+    def country(self) -> RentalArea:
+        """Poland: its history and every powiat with its first and latest count."""
+        ...
+
+    def place(self, location: RentalLocation, district: DistrictName | None) -> RentalArea:
+        """A powiat, a city, a town or a district of a city; ``NotFoundError`` when the
+        service does not know it."""
+        ...
+
+    def powiats(self) -> RentalBreakdown:
+        """Every powiat of Poland the service has counted."""
+        ...
+
+
+class ShortTermRentalsLinks(Protocol):
+    """The service's page of the short-term rentals of a place, for people (D12); ``None``
+    when it cannot be built. Never an address of data."""
+
+    def short_term_rentals(
+        self, location: RentalLocation, district: DistrictName | None
+    ) -> str | None:
+        """The page of ``location`` or of its ``district``."""
         ...

@@ -189,6 +189,7 @@ TOOLS = (
     "get_building",
     "estimate_property_value",
     "get_government_statistics",
+    "get_short_term_rentals",
 )
 
 

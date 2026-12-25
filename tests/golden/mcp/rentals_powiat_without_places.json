@@ -1,0 +1,77 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "powiat-nowosadecki"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "powiat nowosądecki",
+        "level": "powiat",
+        "count": 485,
+        "measured_on": "2026-11-28",
+        "change_since_previous": {
+          "since": "2026-10-30",
+          "difference": -5,
+          "percent": -1.0
+        },
+        "change_since_first": {
+          "since": "2026-03-18",
+          "difference": 35,
+          "percent": 7.8
+        },
+        "share_of_poland_pct": 0.73,
+        "position_in_poland": 25,
+        "powiats_ranked": 374,
+        "measurements": [
+          {
+            "measured_on": "2026-03-18",
+            "count": 450
+          },
+          {
+            "measured_on": "2026-05-25",
+            "count": 447
+          },
+          {
+            "measured_on": "2026-06-26",
+            "count": 419
+          },
+          {
+            "measured_on": "2026-07-22",
+            "count": 479
+          },
+          {
+            "measured_on": "2026-08-28",
+            "count": 506
+          },
+          {
+            "measured_on": "2026-09-26",
+            "count": 487
+          },
+          {
+            "measured_on": "2026-10-30",
+            "count": 490
+          },
+          {
+            "measured_on": "2026-11-28",
+            "count": 485
+          }
+        ],
+        "hint": "Serwis nie podaje podziału tego miejsca na dzielnice ani miejscowości.",
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/powiat-nowosadecki/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/powiat-nowosadecki/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

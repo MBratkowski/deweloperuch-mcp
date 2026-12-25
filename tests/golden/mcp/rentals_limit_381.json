@@ -1,0 +1,20 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "polska",
+        "limit": 381
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": true,
+      "text": "Błędny argument narzędzia get_short_term_rentals: limit musi być liczbą całkowitą z zakresu 1–380, podano 381. Popraw i ponów; nic nie zostało wysłane.",
+      "structured_content": null
+    }
+  ],
+  "log": [],
+  "requests": []
+}

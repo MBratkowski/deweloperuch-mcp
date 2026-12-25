@@ -33,7 +33,7 @@ DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e -rs --maxfail=3
 DEWELOPERUCH_LIVE=1 uv run pytest -m "live and smoke" tests/e2e -rs
 ```
 
-Tests marked `@pytest.mark.smoke("<tool>")` check the basic working of one MCP tool: 17 tests, about 20 requests, at least one test per tool (`tests/safeguards/test_e2e_gate.py` checks that none is missing). `.github/workflows/live.yml` runs them once a day from `main`, and by hand from the Actions tab. How to read a red run:
+Tests marked `@pytest.mark.smoke("<tool>")` check the basic working of one MCP tool: 18 tests, about 22 requests, at least one test per tool (`tests/safeguards/test_e2e_gate.py` checks that none is missing). `.github/workflows/live.yml` runs them once a day from `main`, and by hand from the Actions tab. How to read a red run:
 
 - failed tests: the tool named by the test does not work, most often because the service changed;
 - exit code 3: the service refused the runner (STOP). Do not run the workflow again: disable it in the Actions tab until the cause is known. Each run starts on a fresh machine, so the STOP record does not carry over to the next one;
@@ -41,8 +41,8 @@ Tests marked `@pytest.mark.smoke("<tool>")` check the basic working of one MCP t
 
 ### Request budget
 
-- **Limit:** at most 170 live requests per run (`MAX_REQUESTS` in `tests/support/e2e/live.py`; raised from 140 on 2026-11-02, user's decision, for the integration routes of 0.2.0). The plan is 114, about two minutes at 1 request per second.
-- **Worst case:** 157. Every call meant to be served from the cache goes to the network (43 more requests), and those tests fail anyway, except the two repeats allowed to send 1 request: `get_market_statistics` with filters and the filtered list of `search_investments`.
+- **Limit:** at most 170 live requests per run (`MAX_REQUESTS` in `tests/support/e2e/live.py`; raised from 140 on 2026-11-02, user's decision, for the integration routes of 0.2.0). The plan is 119, about two minutes at 1 request per second.
+- **Worst case:** 163. Every call meant to be served from the cache goes to the network (44 more requests), and those tests fail anyway, except the two repeats allowed to send 1 request: `get_market_statistics` with filters and the filtered list of `search_investments`.
 - **Report:** at the end pytest prints the section „żywe zapytania (e2e)” with the number of requests per call.
 - **Counting:** only requests that got a response are counted.
   - The MCP server logs every request (`HTTP Request:`) on stderr, and the suite reads that stream.
@@ -51,7 +51,7 @@ Tests marked `@pytest.mark.smoke("<tool>")` check the basic working of one MCP t
 
 ### Cache
 
-Each MCP module starts its own server, so repeated requests within a module come from that server's cache, which keeps a response for at most 300 s, or at most 24 h on the nine dictionary and index routes of D19 (`allowlist.LONG_CACHE_PATHS`: `cities`, `city-lookup`, `city-districts`, `investments`, `developers`, `map/tx-cities`, `avg-price-trend/city/{citySlug}`, `statystyki/powiat-map-stats`, `statystyki/gov-map-stats`):
+Each MCP module starts its own server, so repeated requests within a module come from that server's cache, which keeps a response for at most 300 s, or at most 24 h on the ten dictionary and index routes of D19 (`allowlist.LONG_CACHE_PATHS`: `cities`, `city-lookup`, `city-districts`, `investments`, `developers`, `map/tx-cities`, `avg-price-trend/city/{citySlug}`, `statystyki/powiat-map-stats`, `statystyki/gov-map-stats`):
 
 - Freshness is `s-maxage`, else `max-age`, else 300 s, minus Cloudflare's `Age`.
 - When `Age` already exceeds the freshness (Cloudflare serving its copy past `max-age`, e.g. the GUS page `polska` with `age: 69574` [P 2026-10-13]), the reply is kept for 300 s; on the D19 routes for the freshness itself, at most 24 h (`powiat-map-stats` with `age` 112,792 at `s-maxage=86400` [P 2026-11-01] is kept 24 h).
@@ -84,6 +84,7 @@ Links to the service's public pages are the one exception. A full address is all
 - `…/ceny-ofertowe/{city}/deweloperzy/{developer}/{investment}`
 - `…/statystyki/{location}/dane-rzadowe`, optionally with `#{section}` (an id of a section of the page: lowercase letters, digits, hyphens)
 - `…/statystyki/{city}/transakcje`
+- `…/statystyki/{location}/najem-krotkoterminowy`, also `…/statystyki/{city}/{district}/najem-krotkoterminowy`
 - `…/ceny-transakcyjne/polska/miasta`
 - `…/ceny-transakcyjne/{city}/adresy/{building}`
 
@@ -105,7 +106,7 @@ Only two links are opened, through `probe`: `test_the_investment_link_leads_to_i
 
 | Test | What it checks | Requests |
 |---|---|---|
-| `test_tools_list_matches_the_snapshot` | 13 tools; names, descriptions, schemas, annotations, `serverInfo` and instructions match `tests/snapshots/mcp_tools.json` | 0 |
+| `test_tools_list_matches_the_snapshot` | 14 tools; names, descriptions, schemas, annotations, `serverInfo` and instructions match `tests/snapshots/mcp_tools.json` | 0 |
 | `test_tools_list_has_no_backend_details` | the leak filter on descriptions and schemas | 0 |
 | `test_locations_a_city_gives_its_slug` | „Kraków”: `kind=city`, `city_slug` krakow (fixture) | 2 |
 | `test_locations_a_district_gives_the_slug_of_its_city` | „mokot”: the district Mokotów, `city_slug` warszawa (fixture; the query of the sample `api.location_search`) | 2 |
@@ -229,6 +230,7 @@ Each module starts its own `deweloperuch-mcp` (with its own cache); the CLI runs
 | `test_live_rankings.py` | `rank_locations`, `stats cities` | 11 | 4 / 10 | cities by transactions, by price from the cache (the most expensive with `min_transactions=50`, the cheapest with the default threshold of 20), powiats on the secondary market over a 12-month period (every powiat named by the packaged table), the primary and both markets from the cache (no powiat with 0 transactions), the cheapest powiats from the cache, the 66 cities by the unemployment rate (every city named, each linked to its government statistics), NBP prices from the cache (only the cities that have them), a market for cities refused without a request, the CLI as text |
 | `test_live_buildings.py` | `get_building`, `buildings get` | 6 | 6 / 6 | the building of the sample with its units, transactions and trend (2), the repeat from the cache, the CLI with `--json`, `cisna` with its trend (2): no average of 0, the counts of the transactions that are no regular sale match the listed ones, a trend without quarters has no radius and a hint, [H] an unknown slug (last, since a 5xx ends the run) |
 | `test_live_districts.py` | `search_offers` | 1 | 3 / 3 | [P 2026-11-01] a district written otherwise than the service's slug (`PragaPołudnie`): the client's slug is unknown, the city's districts are read and the list is asked once more by the service's slug `praga-poludnie`: no error, offers, `list_url` of that list; its own server, so nothing comes from the cache of `test_live_mcp.py` |
+| `test_live_rentals.py` | `get_short_term_rentals`, `stats rentals` | 5 | 5 / 6 | Poland with every powiat (2: the page and the powiats; the powiats add up to the country), a city with its districts and its rank (1, the powiats from the cache), a district (1), a refused combination without a request, the CLI on an unknown place (1): exit code 7 |
 | `test_live_valuation.py` | `estimate_property_value`, `valuation estimate` | 5 | 5 / 5 | `search_locations` for a street's coordinates (2), a valuation there, a valuation in Cisna (fewer than 5 transactions: `low_confidence` and the caveat in `hint`, only warned about when no longer so), a point outside Poland refused without a request, the CLI with `--json` at the sample's point; every valuation: `low_confidence` true exactly below 5 transactions |
 
-**In total:** 160 tests, a plan of 114 live requests, at most 157, a hard limit of 170.
+**In total:** 165 tests, a plan of 119 live requests, at most 163, a hard limit of 170.

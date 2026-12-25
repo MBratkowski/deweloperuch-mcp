@@ -20,7 +20,7 @@ On Windows, run the tools directly from PowerShell (no Make installation needed)
 uv sync --locked
 uv run ruff check .
 uv run ruff format --check .
-uv run mypy src tests recon packaging .github/scripts
+uv run mypy src tests recon packaging evals .github/scripts
 uv run lint-imports
 $env:DEWELOPERUCH_LIVE = "0"
 uv run pytest -q

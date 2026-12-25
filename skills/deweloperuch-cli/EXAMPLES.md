@@ -93,6 +93,19 @@ deweloperuch buildings get 23-marca-79c-sopot --limit 5 --trend --json
 
 The slug is the last part of the address of a building page with transaction prices on deweloperuch.pl. The result lists units (newest transaction first) with their transactions (transaction prices, not asking prices); `--trend` adds the neighbourhood's average price per m² by quarter (one more request).
 
+## 7. Short-term rentals
+
+```
+deweloperuch stats rentals polska --json
+deweloperuch stats rentals warszawa --json
+deweloperuch stats rentals warszawa --district Wola --json
+```
+
+1. `stats rentals polska`: `count` with its day `measured_on`, every measurement in `measurements`, and `places`, the powiats with the most listings (`count`, `share_pct`, `first_count`, `change`). `--limit 380` gives all of them for further analysis.
+2. `stats rentals CITY` or `powiat-…`: the same for one place, with `share_of_poland_pct`, `position_in_poland` and its districts or localities. Take the slug from `location` of a place; a powiat is `powiat-tatrzanski`.
+3. A district or a smaller town has one measurement, often older than that of its city: give its day.
+4. Read `note` and `hint` to the user: the counts depend on the season and say nothing about prices, occupancy or income.
+
 ## When a command fails
 
 - Exit code 2 (`Błąd: …` on stderr): the message names the argument and what it expects, for example a city that is not a slug („city: oczekiwano slug miasta…”). Fix it and run again.

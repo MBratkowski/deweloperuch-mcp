@@ -112,6 +112,8 @@ class ValueName(StrEnum):
     MIN_TRANSACTIONS = "najmniejsza liczba transakcji"
     RANKING_MARKET = "rynek rankingu powiatów"
     INDICATOR = "wskaźnik rankingu miast"
+    RENTAL_LOCATION = "miejsce najmu krótkoterminowego"
+    RENTAL_PLACES_LIMIT = "liczba miejsc najmu krótkoterminowego w wyniku"
     BUILDING = "budynek"
     UNITS_LIMIT = "liczba lokali w wyniku"
     TREND = "trend cen w okolicy"

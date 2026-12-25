@@ -10,6 +10,7 @@ from support.golden.mcp import (
     OFFERS,
     POINT,
     RANK,
+    RENTALS,
     SEARCH,
     SMOLNA,
     SOPOT,
@@ -44,6 +45,7 @@ CASES: dict[str, Case] = {
             ("search_developers", {"name": "atal"}),
             (BUILDING_TOOL, dict(building_slug=BUILDING_SLUG)),
             (VALUATION_TOOL, POINT),
+            (RENTALS, {"location": "polska"}),
         )
     },
     "after_stop_429": Case(((OFFERS, WARSZAWA),), (every_route,), stop_429_recorded),

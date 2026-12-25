@@ -114,6 +114,7 @@ PAGE_LINK = re.compile(
     rf"{re.escape(BASE_URL)}/(?:ceny-ofertowe/{_SEGMENT}/"
     rf"(?:(?:{_DISTRICT}/)?mieszkania(?:\?[^\s#]*)?|deweloperzy/{_SEGMENT}(?:/{_SEGMENT})?)"
     rf"|statystyki/{_SEGMENT}/(?:dane-rzadowe(?:#{_SECTION})?|transakcje)"
+    rf"|statystyki/{_SEGMENT}/(?:{_DISTRICT}/)?najem-krotkoterminowy"
     r"|ceny-transakcyjne/polska/miasta"
     rf"|ceny-transakcyjne/{_SEGMENT}/adresy/{_SEGMENT})"
 )

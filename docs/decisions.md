@@ -149,7 +149,7 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - **Role folders and support folders are separate:**
   - `consumers/mcp/`: `server.py`, `tools/`, `prompts/` (MCP prompts, `*Prompt` classes, since 0.1.1), `presenters/`, `support/`;
   - `consumers/cli/`: `app.py`, `commands/`, `presenters/`, `support/`;
-  - `api/`: `adapters/`, `dto/`, `queries/`, `http/`, `links.py`;
+  - `api/`: `adapters/`, `dto/`, `queries/`, `http/`, `links.py`, `name_slug.py` (`NameSlug`, shared by a query, a DTO and an adapter; since 2026-12-25);
   - `usecases/`: one module per operation, `ports.py`, `support/`;
   - `models/`: one module per concept.
   Support folders hold capability-agnostic code; the one explicit exception is `usecases/support/investment_lookup.py` (`InvestmentLookup`), shared by `GetOffer` and `GetInvestment`.
@@ -170,6 +170,7 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - Nine dictionary and index routes (`cities`, `city-lookup`, `city-districts`, `investments`, `developers`, `map/tx-cities`, `avg-price-trend/city/{citySlug}`, `statystyki/powiat-map-stats`, `statystyki/gov-map-stats`) are cached in the process for their freshness (`s-maxage`, otherwise `max-age`) minus `Age`, at most 24 h, so the client never refetches them sooner than the service's shared cache allows. When `Age` is at or above the freshness (Cloudflare often serves these routes past `s-maxage`: `powiat-map-stats` with `age` 112,792 at `s-maxage=86400` [P 2026-11-01]), the reply is kept for the freshness itself, at most 24 h (user, 2026-11-02). Every other route keeps the D2 cap of 300 s.
 - The names of powiats and of the 66 cities with powiat rights come from a table in the package, generated from `map/tx-cities` by a maintenance script; the tools do not fetch the 3.3 MB index at run time. A powiat missing from the table is shown by its id.
 - No disk cache.
+- Extended on 2026-12-25 by a tenth route of the same kind, `statystyki/str/polska` (short-term rentals of all powiats, measured about once a month, `s-maxage=86400`).
 
 ## D20. `offer-snapshot` replaces `city-sales` for offer-market statistics (accepted 2026-10-30)
 

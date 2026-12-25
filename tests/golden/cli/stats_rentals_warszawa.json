@@ -1,0 +1,52 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "warszawa"
+  ],
+  "exit_code": 0,
+  "stdout": [
+    "Warszawa: obiekty najmu krótkoterminowego: 8 203 (2026-11-28).",
+    "Zmiana od poprzedniego pomiaru (2026-10-30): -91 (-1,1%).",
+    "Zmiana od pierwszego pomiaru (2026-03-18): +124 (+1,5%).",
+    "Miejsce w Polsce: 1 z 374 powiatów, 12,39% obiektów w kraju.",
+    "Pomiary:",
+    "  2026-03-18  8 079",
+    "  2026-05-25  8 196",
+    "  2026-06-26  8 337",
+    "  2026-07-22  8 221",
+    "  2026-08-28  8 331",
+    "  2026-09-26  8 147",
+    "  2026-10-30  8 294",
+    "  2026-11-28  8 203",
+    "Najwięcej obiektów (pokazano 18 z 18, stan z 2026-09-26):",
+    " 1. Śródmieście · 2 739 · 33,6%",
+    " 2. Wola · 1 924 · 23,6%",
+    " 3. Mokotów · 801 · 9,8%",
+    " 4. Praga-Południe · 430 · 5,3%",
+    " 5. Praga-Północ · 368 · 4,5%",
+    " 6. Ursynów · 349 · 4,3%",
+    " 7. Włochy · 324 · 4%",
+    " 8. Ochota · 296 · 3,6%",
+    " 9. Wilanów · 158 · 1,9%",
+    "10. Bielany · 145 · 1,8%",
+    "11. Żoliborz · 132 · 1,6%",
+    "12. Białołęka · 116 · 1,4%",
+    "13. Ursus · 113 · 1,4%",
+    "14. Bemowo · 103 · 1,3%",
+    "15. Targówek · 89 · 1,1%",
+    "16. Wawer · 39 · 0,5%",
+    "17. Wesoła · 13 · 0,2%",
+    "18. Rembertów · 5 · 0,1%",
+    "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+    "Strona na deweloperuch.pl: https://deweloperuch.pl/statystyki/warszawa/najem-krotkoterminowy",
+    ""
+  ],
+  "stderr": [
+    ""
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/warszawa/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]",
+    "GET https://deweloperuch.pl/api/statystyki/str/polska [accept: application/json]"
+  ]
+}

@@ -61,7 +61,7 @@ SUPPORT_FOLDERS = (
     "consumers/cli/support",
 )
 TOP_LEVEL = {
-    "api": {"links"},
+    "api": {"links", "name_slug"},
     "consumers": set(),
     "consumers/mcp": {"server"},
     "consumers/cli": {"app"},

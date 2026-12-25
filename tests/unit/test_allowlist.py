@@ -41,10 +41,11 @@ def test_the_routes_promoted_for_the_2_0_service_are_read_channels() -> None:
         "/api/avg-price-trend/city/krakow",
         "/api/statystyki/powiat-map-stats",
         "/api/statystyki/gov-map-stats",
+        "/api/statystyki/str/polska",
     ],
 )
-def test_the_nine_dictionary_and_index_routes_get_the_long_cache(path: str) -> None:
-    """D19: each of the nine routes, and each is a read channel too."""
+def test_the_ten_dictionary_and_index_routes_get_the_long_cache(path: str) -> None:
+    """D19: each of the ten routes, and each is a read channel too."""
     assert match_long_cache(path)
     assert match_api(path) is not None
 

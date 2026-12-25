@@ -1,0 +1,22 @@
+{
+  "args": [
+    "stats",
+    "rentals",
+    "warszawa",
+    "--district",
+    "Wola"
+  ],
+  "exit_code": 0,
+  "stdout": [
+    "Wola (Warszawa): obiekty najmu krótkoterminowego: 1 924 (2026-09-26).",
+    "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+    "Strona na deweloperuch.pl: https://deweloperuch.pl/statystyki/warszawa/wola/najem-krotkoterminowy",
+    ""
+  ],
+  "stderr": [
+    ""
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/warszawa/wola/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}

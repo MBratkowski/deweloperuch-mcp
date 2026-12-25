@@ -1,0 +1,26 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "nieznane-miejsce-xyz"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": true,
+      "text": "Serwis nie ma danych o najmie krótkoterminowym dla 'nieznane-miejsce-xyz'. Podaj polska, powiat (np. powiat-tatrzanski) albo miasto (np. warszawa) małymi literami, bez polskich znaków, z myślnikami. Powiat, którego nazwa się powtarza, ma dopisek, np. powiat-bielski-slaski. Slug miasta podaje search_locations. Jeśli nazwa jest poprawna, nie ponawiaj; powiedz to użytkownikowi.",
+      "structured_content": null
+    }
+  ],
+  "log": [
+    [
+      "INFO",
+      "NotFoundError: Serwis nie ma danych o najmie krótkoterminowym dla 'nieznane-miejsce-xyz'. Podaj polska, powiat (np. powiat-tatrzanski) albo miasto (np. warszawa) małymi literami, bez polskich znaków, z myślnikami. Powiat, którego nazwa się powtarza, ma dopisek, np. powiat-bielski-slaski. Slug miasta podaje search_locations. Jeśli nazwa jest poprawna, nie ponawiaj; powiedz to użytkownikowi. Szczegóły: /statystyki/nieznane-miejsce-xyz/najem-krotkoterminowy?_rsc=: HTTP 404, text/x-component"
+    ]
+  ],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/nieznane-miejsce-xyz/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}

@@ -36,6 +36,7 @@ from deweloperuch_mcp.api.adapters.investments_api import InvestmentsApi
 from deweloperuch_mcp.api.adapters.locations_api import LocationsApi
 from deweloperuch_mcp.api.adapters.offer_snapshot_api import OfferSnapshotApi
 from deweloperuch_mcp.api.adapters.offers_api import OffersApi
+from deweloperuch_mcp.api.adapters.short_term_rentals_api import ShortTermRentalsApi
 from deweloperuch_mcp.api.adapters.transaction_ranking_api import TransactionRankingApi
 from deweloperuch_mcp.api.adapters.transaction_statistics_api import TransactionStatisticsApi
 from deweloperuch_mcp.api.adapters.valuation_api import ValuationApi
@@ -59,6 +60,7 @@ from deweloperuch_mcp.usecases.get_government_statistics import GetGovernmentSta
 from deweloperuch_mcp.usecases.get_investment import GetInvestment
 from deweloperuch_mcp.usecases.get_market_statistics import GetMarketStatistics
 from deweloperuch_mcp.usecases.get_offer import GetOffer
+from deweloperuch_mcp.usecases.get_short_term_rentals import GetShortTermRentals
 from deweloperuch_mcp.usecases.get_stop_status import GetStopStatus
 from deweloperuch_mcp.usecases.get_transaction_statistics import GetTransactionStatistics
 from deweloperuch_mcp.usecases.ports import Clock
@@ -116,6 +118,7 @@ class Session:
         self.get_government_statistics = GetGovernmentStatistics(
             GovernmentStatisticsApi(self._http), links
         )
+        self.get_short_term_rentals = GetShortTermRentals(ShortTermRentalsApi(self._http), links)
         self.search_developers = SearchDevelopers(DeveloperSearchApi(self._http), links)
         self.search_investments = SearchInvestments(InvestmentSearchApi(self._http), links, places)
         self.get_transaction_statistics = GetTransactionStatistics(

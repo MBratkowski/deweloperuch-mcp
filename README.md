@@ -24,7 +24,7 @@
 
 Ask an AI assistant about new-build apartments in Poland: asking prices with their history, real transaction prices and official statistics.
 
-An unofficial [MCP](https://modelcontextprotocol.io) server and command-line tool over the public data of [deweloperuch.pl](https://deweloperuch.pl): developers' asking prices (with price history), transaction prices from the Real Estate Price Register (RCN) and statistics of GUS, NBP and Eurostat. Thirteen read-only tools, usable from an MCP client such as Claude Desktop or Claude Code, or from the `deweloperuch` CLI.
+An unofficial [MCP](https://modelcontextprotocol.io) server and command-line tool over the public data of [deweloperuch.pl](https://deweloperuch.pl): developers' asking prices (with price history), transaction prices from the Real Estate Price Register (RCN) and statistics of GUS, NBP and Eurostat. Fourteen read-only tools, usable from an MCP client such as Claude Desktop or Claude Code, or from the `deweloperuch` CLI.
 
 > **Disclaimer.** This is an independent project. It is **not affiliated with, endorsed by or sponsored by** deweloperuch.pl, GUS, NBP or the Register's publishers. The authors of deweloperuch.pl have agreed to the project's use of their service; the client identifies itself as `deweloperuch-mcp/<version>` with a link to this repository.
 >
@@ -56,7 +56,7 @@ Prefer a visual walkthrough? The [install guide on the project's website](https:
 1. Download `deweloperuch-mcp-<version>.mcpb` from the [latest release](https://github.com/MBratkowski/deweloperuch-mcp/releases/latest).
 2. Double-click it, or drag it into Claude Desktop → Settings → Extensions → Install, then restart Claude Desktop.
 
-You get: the 13 tools and 4 prompts in Claude Desktop. The extension uses the `uv` runtime (`server.type` is `uv` in its manifest), so the first start fetches Python and the dependencies and takes about a minute; you install nothing yourself. It has no command-line tool; if the server is ever stopped (STOP), see [lifting a STOP without a checkout](docs/configuration.md#lifting-a-stop-without-a-checkout).
+You get: the 14 tools and 4 prompts in Claude Desktop. The extension uses the `uv` runtime (`server.type` is `uv` in its manifest), so the first start fetches Python and the dependencies and takes about a minute; you install nothing yourself. It has no command-line tool; if the server is ever stopped (STOP), see [lifting a STOP without a checkout](docs/configuration.md#lifting-a-stop-without-a-checkout).
 
 ### 2. Any MCP client, with uv
 
@@ -172,6 +172,7 @@ Overview, argument rules, errors and result sizes: [docs/mcp/README.md](docs/mcp
 | [`get_building`](docs/mcp/tools/get_building.md) | A building from the RCN with its units and transactions. |
 | [`estimate_property_value`](docs/mcp/tools/estimate_property_value.md) | An approximate apartment value at a point from nearby RCN transactions. |
 | [`get_government_statistics`](docs/mcp/tools/get_government_statistics.md) | Official GUS, NBP and Eurostat time series (dwellings, NBP prices, unemployment, wages, demography) for Poland, aggregates and 66 cities. |
+| [`get_short_term_rentals`](docs/mcp/tools/get_short_term_rentals.md) | How many short-term rental listings there are in Poland, a powiat, a city or a district, how the number changes, and where most of them are. Counts only: no nightly prices, occupancy or income. |
 
 Every tool rejects arguments that are not in its schema with an error that lists the allowed names. Tool descriptions, error messages and CLI output are in Polish, because the service and its users are Polish.
 
@@ -205,6 +206,7 @@ Overview, output format and exit codes: [docs/cli/README.md](docs/cli/README.md)
 | [`deweloperuch stats transactions CITY`](docs/cli/commands/stats-transactions.md) | Shows RCN transaction prices of a city by month or quarter, since 2017; months: secondary market only. |
 | [`deweloperuch stats cities`](docs/cli/commands/stats-cities.md) | Shows a ranking of places or powiats by RCN transactions, or of the 66 cities with powiat rights by a GUS or NBP indicator. |
 | [`deweloperuch stats government LOCATION DATASET`](docs/cli/commands/stats-government.md) | Shows GUS and NBP statistics (Eurostat for the demography of Poland) of a location as a table of periods. |
+| [`deweloperuch stats rentals LOCATION`](docs/cli/commands/stats-rentals.md) | Shows how many short-term rental listings a place has, how the number changes and where most of them are (`polska`: a ranking of powiats). |
 | [`deweloperuch stop status [--json]`](docs/cli/commands/stop-status.md) | Shows the STOP lock shared by all processes (offline; exit code 3 when active). |
 | [`deweloperuch stop clear`](docs/cli/commands/stop-clear.md) | Clears the STOP lock, after you have checked the cause. |
 | [`deweloperuch skill install\|show\|path`](docs/cli/commands/skill.md) | Installs, prints or locates the `deweloperuch-cli` agent skill (offline). |

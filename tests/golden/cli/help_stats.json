@@ -21,6 +21,8 @@
     "│               kwartałami.                                                                        │",
     "│ cities        Pokaż ranking miejscowości albo powiatów według transakcji RCN albo miast według   │",
     "│               wskaźnika GUS lub NBP.                                                             │",
+    "│ rentals       Pokaż, ile jest obiektów najmu krótkoterminowego w Polsce, powiecie, mieście albo  │",
+    "│               dzielnicy, jak zmieniała się ich liczba i gdzie jest ich najwięcej.                │",
     "╰──────────────────────────────────────────────────────────────────────────────────────────────────╯",
     "",
     ""

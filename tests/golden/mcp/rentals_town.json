@@ -1,0 +1,35 @@
+{
+  "calls": [
+    {
+      "tool": "get_short_term_rentals",
+      "arguments": {
+        "location": "zakopane"
+      }
+    }
+  ],
+  "results": [
+    {
+      "is_error": false,
+      "text": "<the structured content as compact JSON>",
+      "structured_content": {
+        "name": "Zakopane",
+        "level": "locality",
+        "parent": "powiat tatrzański",
+        "count": 2942,
+        "measured_on": "2026-09-26",
+        "measurements": [
+          {
+            "measured_on": "2026-09-26",
+            "count": 2942
+          }
+        ],
+        "note": "Liczba widocznych ogłoszeń w dniu pomiaru, nie ruch ani wynajęte noce. Zależy od sezonu (morze, góry), a pomiary są dopiero od marca 2026, więc zmiana między miesiącami to nie trend roczny. Serwis nie podaje cen za noc, obłożenia ani przychodów.",
+        "stats_url": "https://deweloperuch.pl/statystyki/zakopane/najem-krotkoterminowy"
+      }
+    }
+  ],
+  "log": [],
+  "requests": [
+    "GET https://deweloperuch.pl/statystyki/zakopane/najem-krotkoterminowy?_rsc= [rsc: 1] [accept: */*]"
+  ]
+}
