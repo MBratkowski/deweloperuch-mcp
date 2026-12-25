@@ -1,0 +1,17 @@
+{
+  "version": "0.3.0",
+  "date": "2026-12-26",
+  "headline": "Najem krótkoterminowy w liczbach.",
+  "changes": [
+    {
+      "type": "added",
+      "title": "Najem krótkoterminowy",
+      "description": "Liczba obiektów w Polsce, powiatach i miastach."
+    },
+    {
+      "type": "fixed",
+      "title": "Historia cen inwestycji",
+      "description": "Działa też po zmianie metrażu mieszkania."
+    }
+  ]
+}
