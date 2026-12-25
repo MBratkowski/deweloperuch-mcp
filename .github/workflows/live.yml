@@ -1,0 +1,49 @@
+# Once a day: calls every MCP tool against the real deweloperuch.pl and fails when one stops
+# working, for example after the service was changed. It runs only the live tests marked
+# `smoke` (at least one per tool, about 20 requests at 1 per second, never retried), the one
+# exception to "no live requests in CI" (docs/decisions.md, D10). Pull requests and pushes
+# never start it.
+#
+# Reading a red run: tests/e2e/README.md. After exit code 3 (STOP: the service refused the
+# runner) do not rerun it: disable the workflow in the Actions tab and find the cause first.
+#
+# Scheduled workflows run only from the default branch (main); run it by hand with
+# workflow_dispatch (Actions tab).
+name: live
+
+on:
+  schedule:
+    - cron: "17 5 * * *" # 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+jobs:
+  tools:
+    name: Every MCP tool against the service
+    if: github.repository == 'MBratkowski/deweloperuch-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - name: Call every tool (live)
+        env:
+          DEWELOPERUCH_LIVE: "1"
+        run: uv run pytest -m "live and smoke" tests/e2e -rs --basetemp="$RUNNER_TEMP/live"
+      - name: Keep the server logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-logs
+          path: ${{ runner.temp }}/live/**/*.log
+          if-no-files-found: ignore
+          retention-days: 14

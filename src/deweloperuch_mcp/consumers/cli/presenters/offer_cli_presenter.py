@@ -10,7 +10,14 @@ from deweloperuch_mcp.consumers.cli.support.formatting import (
 )
 from deweloperuch_mcp.consumers.shared.offer_views import OfferBaseView, PriceEventView
 
-_EVENTS = {"offer": "cena", "archived": "wycofanie", "restored": "przywrócenie"}
+_EVENTS = {
+    "offer": "cena",
+    "archived": "wycofanie",
+    "restored": "przywrócenie",
+    "area_change": "metraż",
+    "sold": "sprzedaż",
+    "reserved": "rezerwacja",
+}
 
 
 class OfferCliPresenter:

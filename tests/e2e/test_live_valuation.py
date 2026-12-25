@@ -147,6 +147,7 @@ def test_search_locations_gives_the_coordinates_of_a_street(street: dict[str, An
     assert POLAND_LNG[0] <= street["lng"] <= POLAND_LNG[1]
 
 
+@pytest.mark.smoke("estimate_property_value")
 def test_a_valuation_at_the_coordinates_of_a_street(valuation: Call) -> None:
     result = valuation.data
 

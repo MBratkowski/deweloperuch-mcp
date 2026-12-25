@@ -82,6 +82,7 @@ def check_other_transactions(found: dict[str, Any]) -> None:
         assert counts == {word: listed.count(word) for word in others}
 
 
+@pytest.mark.smoke("get_building")
 def test_the_building_with_its_units_and_their_transactions(building: Call) -> None:
     found = building.data
 
@@ -114,6 +115,7 @@ def test_the_building_with_its_units_and_their_transactions(building: Call) -> N
     check_other_transactions(found)
 
 
+@pytest.mark.smoke("get_building")
 def test_the_trend_around_the_building(building: Call) -> None:
     trend: dict[str, Any] = building.data["neighbourhood_trend"]
 

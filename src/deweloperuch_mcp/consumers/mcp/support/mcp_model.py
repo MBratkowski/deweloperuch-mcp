@@ -21,7 +21,10 @@ LAST_CHANGE_KIND = (
 LAST_CHANGE_PCT = "Ostatnia zmiana ceny w procentach."
 # The values are [P] (docs/discovery/entities.md, SaleEvent.event_type); whether a price
 # change is an `offer` event or a type of its own is [H], so no "first price" here.
-EVENT_KIND = "offer (cena w ofercie), archived (wycofanie), restored (powrót)."
+EVENT_KIND = (
+    "offer (cena w ofercie), archived (wycofanie), restored (powrót), "
+    "area_change (zmiana metrażu, nie ceny), sold (sprzedaż), reserved (rezerwacja)."
+)
 
 
 INVESTMENT_URL = "Strona inwestycji na deweloperuch.pl: podaj ją użytkownikowi jako link."

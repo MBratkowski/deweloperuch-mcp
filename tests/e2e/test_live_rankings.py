@@ -64,6 +64,7 @@ def ranked(items: list[dict[str, Any]], key: str) -> list[Any]:
     return [item[key] for item in items]
 
 
+@pytest.mark.smoke("rank_locations")
 def test_cities_by_transactions(cities: Call) -> None:
     data = cities.data
 
@@ -119,6 +120,7 @@ def months_between(start: str, end: str) -> int:
     return (int(last[1]) - int(first[1])) * 12 + int(last[2]) - int(first[2]) + 1
 
 
+@pytest.mark.smoke("rank_locations")
 def test_powiats_by_transactions_on_the_secondary_market(powiats: Call) -> None:
     """[P 2026-11-01] 380 powiats over 12 months; the secondary market by default."""
     data = powiats.data
@@ -178,6 +180,7 @@ def test_the_cheapest_powiats_come_from_the_cache(mcp: McpLive, powiats: Call) -
     assert ("min_transactions=0" in data.get("hint", "")) is left_out
 
 
+@pytest.mark.smoke("rank_locations")
 def test_cities_by_the_unemployment_rate(unemployment: Call) -> None:
     """66 cities with powiat rights [P 2026-11-01], each linked to its government
     statistics at the unemployment section, named from the packaged table."""

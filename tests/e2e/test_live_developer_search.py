@@ -87,6 +87,7 @@ def check(result: dict[str, Any], *, limit: int) -> list[dict[str, Any]]:
 # --- MCP ---------------------------------------------------------------------------------
 
 
+@pytest.mark.smoke("search_developers")
 def test_a_known_developer_gives_its_slug_and_profile(known: Call) -> None:
     items = check(known.data, limit=5)
 

@@ -73,7 +73,7 @@ def test_get_investment_with_an_unknown_event_type_fails_the_history(
     """A type index outside the client's table: the positions may mean something else
     now, so no event is shown as another one (D21)."""
     answer = smolna_with_events()
-    answer["sale"][2]["ev"][1][2] = 3  # offer 2377, its withdrawal [.., 1, 5] -> [.., 3, 5]
+    answer["sale"][2]["ev"][1][2] = 6  # offer 2377, its withdrawal [.., 1, 5] -> [.., 6, 5]
     investment_routes(service, answer)
 
     with pytest.raises(UnexpectedResponseError, match="^Historia cen inwestycji") as caught:
@@ -81,7 +81,7 @@ def test_get_investment_with_an_unknown_event_type_fails_the_history(
 
     assert caught.value.detail == (
         "/api/map/investments/visible/smolna: sale.2.ev.1.event_type: Value error, nieznany "
-        "numer typu zdarzenia 3"
+        "numer typu zdarzenia 6"
     )
 
 

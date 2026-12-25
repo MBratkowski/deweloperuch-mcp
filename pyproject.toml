@@ -79,6 +79,8 @@ addopts = "--disable-socket"
 markers = [
     # tests/e2e: skipped unless DEWELOPERUCH_LIVE=1 and -m live (tests/e2e/conftest.py).
     "live: seria żywych zapytań do serwisu (tests/e2e); tylko z DEWELOPERUCH_LIVE=1 i -m live, za zgodą użytkownika (D9)",
+    # One small check per MCP tool; the only live tests CI runs (.github/workflows/live.yml, D10).
+    "smoke(tool): test live, który sprawdza podstawowe działanie narzędzia MCP `tool`",
 ]
 
 [tool.ruff]
