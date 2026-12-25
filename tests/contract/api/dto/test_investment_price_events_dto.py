@@ -123,3 +123,33 @@ def test_an_offer_has_the_events_sale_events_gives_for_it() -> None:
 
     assert events == SaleEventDto.price_events(named)
     assert [event.kind for event in events] == ["offer", "offer", "offer"]
+
+
+def test_a_change_of_the_area_is_the_event_sale_events_gives_for_it() -> None:
+    """[P 2026-12-24] offer 273955 of ``haffnera-residence-sopot``, both answers of the same
+    minute: type 5 of ``ev`` is ``SQM_EVENT`` of ``/api/sale-events?saleId=273955``. Its
+    fifth position is ``[old area, new area]`` (of a price: the area, or none), its amount
+    that of the price which follows it on the same day."""
+    rows = [
+        ["2026-11-14", 2334007, 0, 0, 71.34],
+        ["2026-11-20", 2334007, 5, 0, [71.34, 71.31]],
+        ["2026-11-20", 2334007, 0, 0],
+        ["2026-12-21", 2492275, 0, 0],
+    ]
+    named = [
+        (1012151, "OFFER_EVENT", "2334007", "2026-11-14T00:00:00.000Z"),
+        (1161593, "SQM_EVENT", "2334007", "2026-11-20T00:00:00.000Z"),
+        (1161594, "OFFER_EVENT", "2334007", "2026-11-20T00:00:00.000Z"),
+        (1215405, "OFFER_EVENT", "2492275", "2026-12-21T00:00:00.000Z"),
+    ]
+    answer = {"sale": [{"sale_id": 273955, "ev": rows}]}
+
+    events = InvestmentPriceEventsDto.model_validate(answer).to_model()[273955]
+
+    assert [event.kind for event in events] == ["offer", "area_change", "offer", "offer"]
+    assert events == SaleEventDto.price_events(
+        [
+            SaleEventDto(sale_event_id=number, event_type=kind, amount=amount, event_date=day)
+            for number, kind, amount, day in named
+        ]
+    )

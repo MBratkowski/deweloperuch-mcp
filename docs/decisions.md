@@ -68,6 +68,7 @@ Rationale: the domain is mostly normalisation and aggregation of inconsistent ba
 - Offline tests block the network with `pytest-socket`. MCP server tests allow only AF_UNIX sockets (needed by the asyncio loop); tests that start subprocesses install the same guard in them.
 - Offline tests use real service responses (samples in `docs/discovery/samples/`, raw payloads in `tests/fixtures/`), not payloads built from assumptions, unless a test checks a shape itself.
 - The optional live suite `tests/e2e/` talks to the service only through subprocesses (the MCP server over stdio, the CLI and `probe`), runs only with `DEWELOPERUCH_LIVE=1` and `-m live`, has a hard request budget, uses the shared limiter and STOP record, and stops on the first STOP. A default `uv run pytest` never touches the network.
+- CI on pushes and pull requests is offline. The one exception is the scheduled workflow `.github/workflows/live.yml` (2026-12-24, user's request: a test in CI that checks that every tool works): once a day, from `main` only, it runs the live tests marked `smoke`, at least one per MCP tool, about 20 requests at 1 per second. It never retries and ends on the first STOP. The full live suite is never run in CI.
 - The repository also contains Claude Code hooks (`.claude/`) used during development as a safety net: they block service URLs in shell commands, lifting a STOP, and edits outside an agent's files, and they run ruff and mypy after every Python edit.
 
 ## D11. The MCP and CLI interface (accepted 2026-10-10)

@@ -1,6 +1,6 @@
 # MCP prompts
 
-The server offers four prompts (`prompts/list`, `prompts/get`). Claude Desktop shows them as ready-made commands. A prompt sends no requests to the service: it returns one user message in Polish that tells the model which of the [13 tools](README.md#tools) to call, in what order, how to present the result and which caveats to give. All argument values are text.
+The server offers four prompts (`prompts/list`, `prompts/get`). Claude Desktop shows them as ready-made commands. A prompt sends no requests to the service: it returns one user message in Polish that tells the model which of the [14 tools](README.md#tools) to call, in what order, how to present the result and which caveats to give. All argument values are text.
 
 Titles, descriptions and argument descriptions below are quoted verbatim from `tests/snapshots/mcp_prompts.json`.
 

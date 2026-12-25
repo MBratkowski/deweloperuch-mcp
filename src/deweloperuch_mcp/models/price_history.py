@@ -18,6 +18,14 @@ from typing import Self
 EVENT_OFFER, EVENT_ARCHIVED, EVENT_RESTORED = "offer", "archived", "restored"
 """Kinds of a price event [P]: a price in the list, withdrawn, back in the list."""
 
+EVENT_AREA_CHANGE = "area_change"
+"""The developer changed the offer's area [P 2026-12-24]. It sets no price: its amount is
+that of the ``offer`` event of the same day which follows it."""
+
+EVENT_SOLD, EVENT_RESERVED = "sold", "reserved"
+"""Sold and reserved: named by the service's client ([P z kodu 2026-12-24]), not seen in
+its data. Whether their amount is a price is not known, so they set none."""
+
 INCREASE, DECREASE, NO_CHANGE = "increase", "decrease", "no_change"
 """Directions of the last price change [P]."""
 
@@ -29,7 +37,8 @@ class PriceEvent:
     date: dt.date | None
     """``None`` only if the service gave no date."""
     kind: str
-    """``offer``, ``archived`` or ``restored``."""
+    """``offer``, ``archived``, ``restored``, ``area_change``, ``sold`` or
+    ``reserved``."""
     price: float | None
 
 

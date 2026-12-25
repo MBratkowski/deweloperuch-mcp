@@ -52,4 +52,4 @@ The repository has no model evals yet; this adds them for this tool, outside the
 
 ## Tests
 
-Models and use case (unit), DTOs against captured payloads (contract), MCP and CLI goldens, the tool snapshot, and one live smoke test, which PR 19 will require of every tool.
+Models and use case (unit), DTOs against captured payloads (contract), MCP and CLI goldens, the tool snapshot, and one live smoke test, which PR 21 requires of every tool.

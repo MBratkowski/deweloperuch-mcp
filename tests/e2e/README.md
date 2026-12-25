@@ -27,6 +27,18 @@ DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e -rs --maxfail=3
   A broken counter means that a call which had to reach the network left no `HTTP Request:` line in the server log. Most often the MCP SDK has changed its logging.
 - Logs go to pytest's temporary directory (choose it with `--basetemp`): `mcp*/server-stderr.log` and `cli*/cli-N.log`.
 
+### The check of every tool (`smoke`)
+
+```sh
+DEWELOPERUCH_LIVE=1 uv run pytest -m "live and smoke" tests/e2e -rs
+```
+
+Tests marked `@pytest.mark.smoke("<tool>")` check the basic working of one MCP tool: 18 tests, about 22 requests, at least one test per tool (`tests/safeguards/test_e2e_gate.py` checks that none is missing). `.github/workflows/live.yml` runs them once a day from `main`, and by hand from the Actions tab. How to read a red run:
+
+- failed tests: the tool named by the test does not work, most often because the service changed;
+- exit code 3: the service refused the runner (STOP). Do not run the workflow again: disable it in the Actions tab until the cause is known. Each run starts on a fresh machine, so the STOP record does not carry over to the next one;
+- exit code 4: the service was unavailable; the next scheduled run checks again.
+
 ### Request budget
 
 - **Limit:** at most 170 live requests per run (`MAX_REQUESTS` in `tests/support/e2e/live.py`; raised from 140 on 2026-11-02, user's decision, for the integration routes of 0.2.0). The plan is 119, about two minutes at 1 request per second.

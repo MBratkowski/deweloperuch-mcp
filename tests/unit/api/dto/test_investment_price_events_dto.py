@@ -24,6 +24,8 @@ FIRST_PRICE = ["2025-02-25", 1620000, 0, 1]
 WITHDRAWAL = ["2025-02-25", 1620000, 1, 5]
 RETURN = ["2026-10-03", 1620175, 2, 0]
 NEW_PRICE = ["2026-10-24", 1620768, 0, 0]
+AREA_CHANGE = ["2026-11-20", 2334007, 5, 0, [71.34, 71.31]]
+"""A row of offer 273955 of ``haffnera-residence-sopot`` [P 2026-12-24]."""
 
 
 def answer_with(*rows: Any, **changes: Any) -> dict[str, Any]:
@@ -40,17 +42,25 @@ def events_of(*rows: Any) -> tuple[PriceEvent, ...]:
 
 @pytest.mark.parametrize(
     ("row", "kind"),
-    [(FIRST_PRICE, "offer"), (WITHDRAWAL, "archived"), (RETURN, "restored")],
+    [
+        (FIRST_PRICE, "offer"),
+        (WITHDRAWAL, "archived"),
+        (RETURN, "restored"),
+        (AREA_CHANGE, "area_change"),
+        (["2026-12-01", 1620768, 3, 0], "sold"),
+        (["2026-12-01", 1620768, 4, 0], "reserved"),
+    ],
 )
 def test_event_types_by_their_index(row: list[Any], kind: str) -> None:
     """0 ``OFFER_EVENT``, 1 ``ARCHIVED_EVENT``, 2 ``RESTORED_EVENT`` ([P z kodu],
-    [P 2026-10-30])."""
+    [P 2026-10-30]), 5 ``SQM_EVENT`` [P 2026-12-24]; 3 ``SOLD_EVENT`` and 4
+    ``RESERVED_EVENT`` [P z kodu 2026-12-24], their rows made up."""
     (event,) = events_of(row)
 
     assert event == PriceEvent(date=DAY.fromisoformat(row[0]), kind=kind, price=float(row[1]))
 
 
-@pytest.mark.parametrize("index", [3, -1, True, 1.5, "offer", None])
+@pytest.mark.parametrize("index", [6, -1, True, 1.5, "offer", None])
 def test_an_event_type_outside_the_table_is_no_event(index: object) -> None:
     """Positions carry no names: an index the table lacks means the table changed, and the
     other indexes may mean something else now. The history is off the contract."""
@@ -59,7 +69,7 @@ def test_an_event_type_outside_the_table_is_no_event(index: object) -> None:
 
 
 def test_an_event_type_outside_the_table_is_a_changed_service() -> None:
-    data = answer_with(FIRST_PRICE, ["2026-10-03", 1620175, 3, 0])
+    data = answer_with(FIRST_PRICE, ["2026-10-03", 1620175, 6, 0])
 
     with pytest.raises(UnexpectedResponseError, match="nie pasują do kontraktu") as caught:
         Dto.validated(InvestmentPriceEventsDto, data, "/api/map/investments/visible/smolna")

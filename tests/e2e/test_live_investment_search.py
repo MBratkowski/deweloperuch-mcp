@@ -75,6 +75,7 @@ def check_counts(result: dict[str, Any]) -> list[dict[str, Any]]:
     return items
 
 
+@pytest.mark.smoke("search_investments")
 def test_a_city_lists_its_investments(city: Call) -> None:
     result = city.data
     items = check_counts(result)
