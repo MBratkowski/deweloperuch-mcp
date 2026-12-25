@@ -73,6 +73,7 @@ PARAMETERS: Mapping[ValueName, str] = {
     ValueName.MIN_TRANSACTIONS: "min_transactions",
     ValueName.RANKING_MARKET: "market",
     ValueName.INDICATOR: "indicator",
+    ValueName.RENTAL_PLACES_LIMIT: "limit",
     ValueName.BUILDING: "building_slug",
     ValueName.UNITS_LIMIT: "limit",
     ValueName.TREND: "include_trend",
@@ -128,6 +129,7 @@ _NOTES: Mapping[ValueName, str] = {
     ValueName.DEVELOPER_MATCHES: " (liczba deweloperów w wyniku)",
     ValueName.RANKING_LIMIT: " (liczba pozycji rankingu)",
     ValueName.MIN_TRANSACTIONS: " (najmniejsza liczba transakcji miejsca w rankingu)",
+    ValueName.RENTAL_PLACES_LIMIT: " (liczba miejsc w rankingu)",
     ValueName.UNITS_LIMIT: " (liczba lokali w wyniku)",
     ValueName.COMPARABLES_LIMIT: " (liczba transakcji porównawczych w wyniku)",
 }
