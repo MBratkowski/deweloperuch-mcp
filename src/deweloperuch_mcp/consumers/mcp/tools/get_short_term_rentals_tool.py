@@ -35,7 +35,7 @@ get_transaction_statistics.
 
 Zwraca count z measured_on, measurements (wszystkie pomiary), change_since_previous, \
 change_since_first; dla powiatu i miasta na prawach powiatu także share_of_poland_pct i \
-rank_in_poland; places (ranking powiatów, dzielnic albo miejscowości: count, share_pct, dla \
+position_in_poland; places (ranking powiatów, dzielnic albo miejscowości: count, share_pct, dla \
 powiatów też first_count i change) z total, returned, truncated; hint, note i stats_url \
 (link dla użytkownika).
 

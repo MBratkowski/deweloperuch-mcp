@@ -70,11 +70,11 @@ class ShortTermRentalsResult(McpModel):
     share_of_poland_pct: float | None = Field(
         None, description="Udział w obiektach całej Polski (%), tylko powiat."
     )
-    rank_in_poland: int | None = Field(
+    position_in_poland: int | None = Field(
         None, description="Miejsce wśród powiatów wg liczby obiektów, tylko powiat."
     )
     powiats_ranked: int | None = Field(
-        None, description="Liczba powiatów, w których są obiekty (mianownik rank_in_poland)."
+        None, description="Liczba powiatów, w których są obiekty (mianownik position_in_poland)."
     )
     measurements: list[RentalMeasurementItem] = Field(
         description="Wszystkie pomiary tego miejsca, od najstarszego."

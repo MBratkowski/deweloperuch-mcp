@@ -1,8 +1,8 @@
-"""Tests of ``deweloperuch_mcp.api.queries.name_slug``."""
+"""Tests of ``deweloperuch_mcp.api.name_slug``."""
 
 import pytest
 
-from deweloperuch_mcp.api.queries.name_slug import NameSlug
+from deweloperuch_mcp.api.name_slug import NameSlug
 
 
 @pytest.mark.parametrize(

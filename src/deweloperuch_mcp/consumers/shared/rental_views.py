@@ -83,7 +83,7 @@ class ShortTermRentalsView(View):
     change_since_previous: CountChangeView | None = None
     change_since_first: CountChangeView | None = None
     share_of_poland_pct: float | None = None
-    rank_in_poland: int | None = None
+    position_in_poland: int | None = None
     powiats_ranked: int | None = None
     measurements: tuple[RentalMeasurementView, ...] = ()
     total: int | None = None
@@ -115,7 +115,7 @@ class ShortTermRentalsView(View):
         if standing is not None:
             known |= {
                 "share_of_poland_pct": standing.share_pct,
-                "rank_in_poland": standing.rank,
+                "position_in_poland": standing.rank,
                 "powiats_ranked": standing.powiats,
             }
         if ranking is not None:

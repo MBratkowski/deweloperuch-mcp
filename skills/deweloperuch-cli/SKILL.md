@@ -1,13 +1,13 @@
 ---
 name: deweloperuch-cli
-description: Query Polish new-build apartment data with the read-only deweloperuch CLI (data of deweloperuch.pl) - developers' asking prices with price history and price-drop flags, investments and developers, RCN transaction prices, flat valuations from nearby transactions, offer-market statistics of a city, and official GUS and NBP statistics. Use it when the user asks about buying a flat in Poland, new flats from developers, an offer and its price history, whether a price is good, a developer and its projects, transaction prices, valuing a flat, or comparing cities. Triggers in Polish - ceny mieszkań, nowe mieszkania, mieszkanie od dewelopera, deweloper, inwestycja, oferty mieszkań, historia ceny, obniżka ceny, cena za m2, ceny transakcyjne, RCN, wycena mieszkania, rynek pierwotny, GUS, NBP, wynagrodzenia, bezrobocie. In English - Poland new-build apartment prices, flat prices in Polish cities, asking vs transaction prices, property valuation in Poland.
+description: Query Polish new-build apartment data with the read-only deweloperuch CLI (data of deweloperuch.pl) - developers' asking prices with price history and price-drop flags, investments and developers, RCN transaction prices, flat valuations from nearby transactions, offer-market statistics of a city, official GUS and NBP statistics, and counts of short-term rentals. Use it when the user asks about buying a flat in Poland, new flats from developers, an offer and its price history, whether a price is good, a developer and its projects, transaction prices, valuing a flat, or comparing cities. Triggers in Polish - ceny mieszkań, nowe mieszkania, mieszkanie od dewelopera, deweloper, inwestycja, oferty mieszkań, historia ceny, obniżka ceny, cena za m2, ceny transakcyjne, RCN, wycena mieszkania, rynek pierwotny, GUS, NBP, wynagrodzenia, bezrobocie, najem krótkoterminowy, Airbnb. In English - Poland new-build apartment prices, flat prices in Polish cities, asking vs transaction prices, property valuation in Poland.
 license: MIT
 compatibility: Needs uv (uvx) or the deweloperuch-mcp Python package (Python 3.11+), macOS, Linux or Windows, and network access to deweloperuch.pl. Windows requires deweloperuch-mcp 0.1.3 or newer.
 ---
 
 # deweloperuch CLI
 
-`deweloperuch` is an unofficial, read-only command line over the public data of deweloperuch.pl: asking prices of developers' flats (primary market) with their price history, transaction prices from the Polish price register (RCN), and GUS and NBP statistics. It never changes anything on the service. Its help texts and output are in Polish.
+`deweloperuch` is an unofficial, read-only command line over the public data of deweloperuch.pl: asking prices of developers' flats (primary market) with their price history, transaction prices from the Polish price register (RCN), GUS and NBP statistics, and the number of short-term rental listings. It never changes anything on the service. Its help texts and output are in Polish.
 
 - Every command and option: [REFERENCE.md](REFERENCE.md) (generated from the CLI).
 - Worked workflows with the fields to read: [EXAMPLES.md](EXAMPLES.md).
@@ -70,13 +70,14 @@ Never guess a slug; take it from a command's output.
 | coordinates for `valuation estimate` | `investments get` (`lat`, `lng`) or a district or street from `locations search` |
 | building slug for `buildings get` | the last part of the address of a building page on deweloperuch.pl |
 
-`polska` means the whole country where a command allows it (`developers get --city`, `stats government`); `offers search`, `stats market` and `stats transactions` take one city.
+`polska` means the whole country where a command allows it (`developers get --city`, `stats government`, `stats rentals`); `offers search`, `stats market` and `stats transactions` take one city.
 
 ## Know which price you are showing
 
 - **Asking prices** (what developers want): `offers`, `investments`, `developers`, `stats market`. `stats market` covers active offers only.
 - **Transaction prices** (what flats sold for, from RCN): `stats transactions`, `stats cities`, `buildings get`, `valuation estimate`. They reach the register months late, so the newest periods are incomplete: `stats transactions` marks them `incomplete` and names `last_complete_period` (end trends there; read `hint` when it is absent), and a drop in the last months is not a trend. A valuation with `low_confidence: true` (fewer than 5 comparable transactions) is only indicative: pass on the caveat from `hint`.
 - **Official statistics** (GUS and NBP: dwellings completed and started, NBP prices, wages, unemployment, population): `stats government`. They need no earlier search.
+- **Short-term rentals** (how many listings there are, where and since when): `stats rentals`. Counts only: the service has no nightly prices, occupancy or income, so do not estimate rental profit from them. They depend on the season, and there are measurements only since March 2026.
 
 Asking and transaction prices are different measures: show them in separate columns and never average them together. A valuation is an approximation from nearby transactions, not an appraisal („przybliżenie, nie operat”).
 

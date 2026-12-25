@@ -170,6 +170,16 @@ wskaźnika GUS lub NBP.
 - `--indicator <unemployment_rate|average_wage|dwellings_completed|dwellings_started|average_dwelling_area|natural_increase|nbp_price_per_m2>`: Ranking 66 miast na prawach powiatu według wskaźnika GUS albo NBP zamiast transakcji (bez --level powiat, --min-transactions i --market); average_wage to przeciętne miesięczne wynagrodzenie brutto, średnia za rok.
 - `--json`: Wypisz wynik jako JSON (model domenowy).
 
+### `deweloperuch stats rentals [OPTIONS] location`
+
+Pokaż, ile jest obiektów najmu krótkoterminowego w Polsce, powiecie, mieście albo
+dzielnicy, jak zmieniała się ich liczba i gdzie jest ich najwięcej.
+
+- `location`: polska, powiat (np. powiat-tatrzanski) albo miasto (np. warszawa, zakopane). [required]
+- `--district <str>`: Dzielnica miasta, np. Wola.
+- `--limit <int>`: Ile miejsc rankingu pokazać, 1–380 (380: wszystkie powiaty). [default: 20]
+- `--json`: Wypisz wynik jako JSON (model domenowy).
+
 ## `deweloperuch stop`
 
 Blokada STOP: po 401, 403, 429 albo challenge Cloudflare żaden proces (CLI, serwer MCP, recon) nie wysyła zapytań. Działa offline.

@@ -16,7 +16,8 @@ One MCP tool, `get_short_term_rentals`, and one CLI command, `deweloperuch stats
 | Powiat, city with powiat rights | yes | every measurement | yes | its districts or localities, latest count |
 | District, smaller town | yes | what the service has (one measurement on 2026-12-24) | no | no |
 
-- `limit` cuts the list of places: 20 by default, up to all 380 powiats. `total`, `returned` and `truncated` say what was cut (D4). A list the service itself cuts (localities of a big powiat) is marked separately.
+- `limit` cuts the list of places: 20 by default, up to all 380 powiats. `total`, `returned` and `truncated` say what was cut (D4). If the service itself cuts a list, `total` counts the places it left out and the hint says so.
+- What the captured pages added (2026-12-25): some places have no list of places (Sopot, powiat nowosądecki) and one powiat no listings at all; the pages leave out measurements of 0, so a place whose last measurement is older than the country's gets no share or rank. Each case has a hint.
 - Dates and numbers are separate fields. `stats_url` links to the service's page.
 - A note says that the counts are seasonal and that there are no prices, occupancy or income.
 

@@ -16,7 +16,7 @@ from collections.abc import Mapping
 from pydantic import Field
 
 from deweloperuch_mcp.api.dto.dto import DateText, Dto
-from deweloperuch_mcp.api.queries.name_slug import NameSlug
+from deweloperuch_mcp.api.name_slug import NameSlug
 from deweloperuch_mcp.models.location_ranking import PlaceNames
 from deweloperuch_mcp.models.short_term_rentals import RentalBreakdown, RentalPlace
 

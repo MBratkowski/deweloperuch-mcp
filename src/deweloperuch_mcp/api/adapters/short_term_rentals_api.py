@@ -13,7 +13,7 @@ from deweloperuch_mcp.api.dto.rental_powiats_dto import RentalPowiatsDto
 from deweloperuch_mcp.api.http.json_endpoint import JsonEndpoint
 from deweloperuch_mcp.api.http.rsc_page import RscPage
 from deweloperuch_mcp.api.http.transport import HttpClient
-from deweloperuch_mcp.api.queries.name_slug import NameSlug
+from deweloperuch_mcp.api.name_slug import NameSlug
 from deweloperuch_mcp.models.errors import NotFoundError
 from deweloperuch_mcp.models.short_term_rentals import RentalArea, RentalBreakdown, RentalLocation
 from deweloperuch_mcp.models.values import WHOLE_COUNTRY, DistrictName

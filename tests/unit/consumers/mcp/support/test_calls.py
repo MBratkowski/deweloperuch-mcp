@@ -109,6 +109,7 @@ VALID_ARGUMENTS: dict[str, dict[str, Any]] = {
     "search_investments": {"city": "sopot"},
     "get_transaction_statistics": {"city": "warszawa"},
     "rank_locations": {},
+    "get_short_term_rentals": {"location": "warszawa"},
     "get_building": {"building_slug": "23-marca-79c-sopot"},
     "estimate_property_value": {"lat": 52.2297, "lng": 21.0122, "area_m2": 50},
 }

@@ -4456,7 +4456,7 @@
     {
       "name": "get_short_term_rentals",
       "title": "Najem krótkoterminowy",
-      "description": "Zwraca liczbę obiektów najmu krótkoterminowego (ogłoszeń noclegów jak na Airbnb czy Booking) w Polsce, powiecie, mieście albo dzielnicy: ile ich jest, jak zmienia się ich liczba i gdzie jest ich najwięcej. Dla polska daje ranking powiatów. Najmu długoterminowego nie ma w żadnym narzędziu; ceny mieszkań dają search_offers i get_transaction_statistics.\n\nZwraca count z measured_on, measurements (wszystkie pomiary), change_since_previous, change_since_first; dla powiatu i miasta na prawach powiatu także share_of_poland_pct i rank_in_poland; places (ranking powiatów, dzielnic albo miejscowości: count, share_pct, dla powiatów też first_count i change) z total, returned, truncated; hint, note i stats_url (link dla użytkownika).\n\nOgraniczenia: nie ma cen za noc, obłożenia ani przychodów, więc nie wyliczaj z tego opłacalności najmu. Pomiary są mniej więcej co miesiąc od marca 2026 i zależą od sezonu: nie nazywaj zmiany między miesiącami trendem. Dzielnice i mniejsze miejscowości mają jeden pomiar, zwykle starszy niż miasto lub powiat.",
+      "description": "Zwraca liczbę obiektów najmu krótkoterminowego (ogłoszeń noclegów jak na Airbnb czy Booking) w Polsce, powiecie, mieście albo dzielnicy: ile ich jest, jak zmienia się ich liczba i gdzie jest ich najwięcej. Dla polska daje ranking powiatów. Najmu długoterminowego nie ma w żadnym narzędziu; ceny mieszkań dają search_offers i get_transaction_statistics.\n\nZwraca count z measured_on, measurements (wszystkie pomiary), change_since_previous, change_since_first; dla powiatu i miasta na prawach powiatu także share_of_poland_pct i position_in_poland; places (ranking powiatów, dzielnic albo miejscowości: count, share_pct, dla powiatów też first_count i change) z total, returned, truncated; hint, note i stats_url (link dla użytkownika).\n\nOgraniczenia: nie ma cen za noc, obłożenia ani przychodów, więc nie wyliczaj z tego opłacalności najmu. Pomiary są mniej więcej co miesiąc od marca 2026 i zależą od sezonu: nie nazywaj zmiany między miesiącami trendem. Dzielnice i mniejsze miejscowości mają jeden pomiar, zwykle starszy niż miasto lub powiat.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4740,7 +4740,7 @@
             "description": "Udział w obiektach całej Polski (%), tylko powiat.",
             "title": "Share Of Poland Pct"
           },
-          "rank_in_poland": {
+          "position_in_poland": {
             "anyOf": [
               {
                 "type": "integer"
@@ -4751,7 +4751,7 @@
             ],
             "default": null,
             "description": "Miejsce wśród powiatów wg liczby obiektów, tylko powiat.",
-            "title": "Rank In Poland"
+            "title": "Position In Poland"
           },
           "powiats_ranked": {
             "anyOf": [
@@ -4763,7 +4763,7 @@
               }
             ],
             "default": null,
-            "description": "Liczba powiatów, w których są obiekty (mianownik rank_in_poland).",
+            "description": "Liczba powiatów, w których są obiekty (mianownik position_in_poland).",
             "title": "Powiats Ranked"
           },
           "measurements": {

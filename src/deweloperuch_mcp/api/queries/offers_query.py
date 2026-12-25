@@ -36,7 +36,7 @@ as far as seen (the query is a set of named parameters).
 from collections.abc import Mapping
 
 from deweloperuch_mcp.api.http.transport import HttpClient
-from deweloperuch_mcp.api.queries.name_slug import NameSlug
+from deweloperuch_mcp.api.name_slug import NameSlug
 from deweloperuch_mcp.models.offer import OfferSearchCriteria
 from deweloperuch_mcp.models.values import (
     AreaRange,

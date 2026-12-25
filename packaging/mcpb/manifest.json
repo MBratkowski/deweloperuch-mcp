@@ -4,7 +4,7 @@
   "display_name": "deweloperuch.pl (nieoficjalny)",
   "version": "0.2.0",
   "description": "Nieoficjalne dane deweloperuch.pl: ceny ofertowe mieszkań z historią, ceny transakcyjne RCN, statystyki GUS, NBP i Eurostatu. Unofficial, read-only access to deweloperuch.pl data: asking prices with history, RCN transaction prices, GUS, NBP and Eurostat statistics.",
-  "long_description": "Pytaj asystenta AI o nowe mieszkania w Polsce: ceny ofertowe deweloperów z historią zmian, ceny transakcyjne z Rejestru Cen Nieruchomości (RCN) oraz statystyki GUS, NBP i Eurostatu. Trzynaście narzędzi tylko do odczytu.\n\nAsk an AI assistant about new-build apartments in Poland: developers' asking prices with their history, transaction prices from the Real Estate Price Register (RCN) and GUS, NBP and Eurostat statistics. Thirteen read-only tools.\n\n**Nieoficjalne, tylko do odczytu. / Unofficial and read-only.** This project is not affiliated with, endorsed by or sponsored by deweloperuch.pl, GUS, NBP or Eurostat. It never creates or changes anything on the service, sends at most 1 request per second, caches responses and stops by itself after a 401, 403, 429 or a captcha. Please ask narrow questions; the service is run by other people. Data accuracy is not guaranteed and nothing here is a valuation or advice.\n\nmacOS, Linux and Windows (native inter-process file locks). Source code, documentation and the CLI: https://github.com/MBratkowski/deweloperuch-mcp",
+  "long_description": "Pytaj asystenta AI o nowe mieszkania w Polsce: ceny ofertowe deweloperów z historią zmian, ceny transakcyjne z Rejestru Cen Nieruchomości (RCN) oraz statystyki GUS, NBP i Eurostatu i liczbę obiektów najmu krótkoterminowego. Czternaście narzędzi tylko do odczytu.\n\nAsk an AI assistant about new-build apartments in Poland: developers' asking prices with their history, transaction prices from the Real Estate Price Register (RCN) and GUS, NBP and Eurostat statistics, and counts of short-term rentals. Fourteen read-only tools.\n\n**Nieoficjalne, tylko do odczytu. / Unofficial and read-only.** This project is not affiliated with, endorsed by or sponsored by deweloperuch.pl, GUS, NBP or Eurostat. It never creates or changes anything on the service, sends at most 1 request per second, caches responses and stops by itself after a 401, 403, 429 or a captcha. Please ask narrow questions; the service is run by other people. Data accuracy is not guaranteed and nothing here is a valuation or advice.\n\nmacOS, Linux and Windows (native inter-process file locks). Source code, documentation and the CLI: https://github.com/MBratkowski/deweloperuch-mcp",
   "author": {
     "name": "deweloperuch-mcp contributors"
   },
@@ -81,6 +81,10 @@
     {
       "name": "get_government_statistics",
       "description": "Official GUS, NBP and Eurostat time series (dwellings, NBP prices, unemployment, wages, demography) for Poland, aggregates and 66 cities."
+    },
+    {
+      "name": "get_short_term_rentals",
+      "description": "How many short-term rental listings there are in Poland, a powiat, a city or a district, how the number changes, and where most of them are. Counts only: no nightly prices, occupancy or income."
     }
   ],
   "keywords": [

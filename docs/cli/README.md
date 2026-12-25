@@ -53,6 +53,7 @@ Use the same `uvx --from deweloperuch-mcp deweloperuch` prefix for subsequent co
 | [`stats transactions CITY`](commands/stats-transactions.md) | Shows RCN transaction prices of a city by month (secondary market) or quarter, since 2017. |
 | [`stats cities`](commands/stats-cities.md) | Shows a ranking of places or powiats by RCN transactions, or of the 66 cities with powiat rights by a GUS or NBP indicator. |
 | [`stats government LOCATION DATASET`](commands/stats-government.md) | Shows GUS and NBP statistics (Eurostat for the demography of `polska`) of `polska`, an aggregate or a city as a table of periods (`--periods`, default 12, max 1000). |
+| [`stats rentals LOCATION`](commands/stats-rentals.md) | Shows how many short-term rental listings a place has, how the number changes and where most of them are (`polska`: a ranking of powiats). |
 | [`stop status [--json]`](commands/stop-status.md) | Shows the STOP lock shared by all processes; offline, immediately. |
 | [`stop clear`](commands/stop-clear.md) | Clears the STOP lock. Only after checking the cause. |
 | [`skill install\|show\|path`](commands/skill.md) | The `deweloperuch-cli` agent skill: installs it into an agent's skills folder, prints it or shows its folder; offline. |

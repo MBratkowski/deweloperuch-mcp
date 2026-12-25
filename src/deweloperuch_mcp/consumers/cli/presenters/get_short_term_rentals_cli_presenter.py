@@ -24,9 +24,9 @@ class GetShortTermRentalsCliPresenter:
     @classmethod
     def _text(cls, view: ShortTermRentalsView) -> str:
         lines = [cls._head(view), *cls._changes(view)]
-        if view.rank_in_poland is not None and view.share_of_poland_pct is not None:
+        if view.position_in_poland is not None and view.share_of_poland_pct is not None:
             lines.append(
-                f"Miejsce w Polsce: {view.rank_in_poland} z {view.powiats_ranked} powiatów, "
+                f"Miejsce w Polsce: {view.position_in_poland} z {view.powiats_ranked} powiatów, "
                 f"{number_text(view.share_of_poland_pct, 2)}% obiektów w kraju."
             )
         if view.hint:

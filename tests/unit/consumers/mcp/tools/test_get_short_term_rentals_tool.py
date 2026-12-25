@@ -61,4 +61,4 @@ def test_the_location_of_a_place_is_what_the_next_call_takes(
     found = data(call(server, TOOL, location=wola["location"], district=wola["district"]))
 
     assert (found["name"], found["parent"], found["count"]) == ("Wola", "Warszawa", wola["count"])
-    assert (warszawa["count"], warszawa["rank_in_poland"]) == (poland["places"][0]["count"], 1)
+    assert (warszawa["count"], warszawa["position_in_poland"]) == (poland["places"][0]["count"], 1)

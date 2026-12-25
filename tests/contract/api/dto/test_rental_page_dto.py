@@ -7,7 +7,7 @@ import pytest
 
 from deweloperuch_mcp.api.dto.place_names_dto import PlaceNamesDto
 from deweloperuch_mcp.api.dto.rental_page_dto import RentalPageDto
-from deweloperuch_mcp.api.queries.name_slug import NameSlug
+from deweloperuch_mcp.api.name_slug import NameSlug
 from deweloperuch_mcp.models.errors import NotFoundError
 from deweloperuch_mcp.models.short_term_rentals import (
     AreaLevel,

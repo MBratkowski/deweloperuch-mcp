@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- `get_short_term_rentals` / `stats rentals`: the number of short-term rental listings of Poland, a powiat, a city or a district (`location`, `district`), with every measurement the service publishes (about monthly since March 2026), the change since the previous and the first one, and, for a powiat or a city with powiat rights, its share of Poland and its rank. `places` ranks all powiats (`location=polska`: the first and the latest count and the change of each) or the districts and localities of the place; `limit` is 20 by default, 380 at most. There are no nightly prices, occupancy or income, and the result says so. A district or a smaller town has one measurement. See [docs/mcp/tools/get_short_term_rentals.md](docs/mcp/tools/get_short_term_rentals.md).
+- Maintenance, not part of the package: `evals/`, model evals of the MCP tools. A real model talks to the real server, which answers from the saved responses of the tests, so an eval sends nothing to deweloperuch.pl; the grading is code. See [evals/README.md](evals/README.md).
+
+### Changed
+- The server instructions name `get_short_term_rentals` and say that the service has no income data of rentals.
+- Caching (D19): `statystyki/str/polska` is the tenth route cached for up to 24 h.
+
 ## [0.2.0] - 2026-11-02
 
 ### Added
