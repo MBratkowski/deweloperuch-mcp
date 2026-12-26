@@ -4,15 +4,19 @@ Downloads the HTML of a fixed list of representative pages (``PAGES``), collects
 Next.js chunk they reference (plus the chunks the webpack runtime loads lazily) and
 prints:
   - the build ID of the deployed site,
-  - every ``/api/...`` path literal found in client code,
-  - every Next.js Server Action (exported name and id).
+  - every ``/api/...`` path found in client code (without its query and parameters),
+  - every Next.js Server Action (exported name and id),
+  - every page route of the client and every kind of link in the pages
+    (``recon/service_surface.py`` says how these names are made).
 
-``--compare`` diffs the ``/api`` paths and the action *names* against a baseline
-(``{"api": [...], "actions": [names]}``, written by ``--baseline-out``). Action ids and
-the build ID change with every deploy and are not drift::
+``--compare`` diffs these sets (of the actions the *names*) against a baseline
+(``{"api": [...], "actions": [names], "routes": [...], "links": [...]}``, written by
+``--baseline-out``). Action ids and the build ID change with every deploy and are not
+drift. ``--unless-build ID`` ends the scan after its first page (code 8) while the site
+still runs that build. ``.github/workflows/service-scan.yml`` uses both on a schedule::
 
     python3 recon/scan_bundles.py [--json] [--compare PLIK] [--baseline-out PLIK]
-                                  [--save-pages KATALOG]
+                                  [--unless-build ID] [--save-pages KATALOG]
 
 - Every request goes through the shared limiter (1 request/s, one at a time, D2) with
   the one User-Agent (D9); no redirect is followed, nothing is retried. 401, 403, 429
@@ -40,8 +44,8 @@ the build ID change with every deploy and are not drift::
   samples or fixtures, since pages may hold personal data. ``DIR`` must be new or empty
   and lie outside the repository; it is created with mode 0700, its files with 0600,
   nothing is overwritten, and a failed write is only an ``Info:`` note.
-- Live runs only when a change needs them (D9; U1, the authors' consent, resolved
-  2026-10-14).
+- Live runs only on the schedule of ``service-scan.yml`` or when a change needs them (D7,
+  D9; U1, the authors' consent, resolved 2026-10-14).
 
 Exit codes: ``EXIT_CODES_HELP`` (also in ``--help``).
 
@@ -91,6 +95,7 @@ from http_common import (
     status_line,
     urllib_fetch,
 )
+from service_surface import api_base_path, link_patterns, page_route
 
 # One page per route type is enough: chunks are per route, not per city.
 PAGES = [
@@ -117,11 +122,14 @@ PAGES = [
     "/statystyki/warszawa/dane-rzadowe",
     # [W] 2026-10-29, search-engine results only: may answer 404 (then it is in ``missing``).
     "/statystyki/polska/oferty",
-    "/statystyki/portale-ogloszeniowe/mieszkania/polska",
+    # [P 2026-10-30] 308 target of /statystyki/portale-ogloszeniowe/mieszkania/polska.
+    "/statystyki/polska/portale-ogloszeniowe",
+    "/statystyki/warszawa/najem-krotkoterminowy",
+    "/analizy/",
     "/wycena",
     "/kalkulator-oszczedzania",
-    "/zglos-dewelopera",
-    "/zglos-dewelopera/mapa-zgloszen",
+    "/kalkulator-kredytu-hipotecznego",
+    "/kalkulator-refinansowania-kredytu",
 ]
 
 CHUNKS_PREFIX = "/_next/static/chunks/"
@@ -132,16 +140,20 @@ ACTION_RE = re.compile(
     r'createServerReference\)\("([0-9a-f]{40,})",[\w$]+\.callServer,void 0,'
     r'[\w$]+\.findSourceMapURL,"(\w+)"'
 )
-# webpack runtime: r.u=e=> ... "static/chunks/"+({id:"name"})[e]||e)+"."+({id:"hash"})[e]+".js"
+# webpack runtime: r.u=e=> ... "static/chunks/"+(<name>)+"."+({id:"hash"})[e]+".js", where
+# <name> is ({id:"name"})[e]||e, or a comparison when few chunks have one (T62):
+# 7776===e?"477d4af2":e.
 LAZY_NAMES_RE = re.compile(
-    r'"static/chunks/"\+\(\((\{[^}]*\})\)\[e\]\|\|e\)\+"\."\+\((\{[^}]*\})\)\[e\]'
+    r'"static/chunks/"\+\((?:\((?P<map>\{[^}]*\})\)\[e\]\|\|e'
+    r'|(?P<cases>(?:\d+===e\?"[^"]*":)+)e|e)\)\+"\."\+\((?P<hashes>\{[^}]*\})\)\[e\]'
 )
+_NAME_CASE = re.compile(r'(\d+)===e\?"([^"]*)":')
 LAZY_FIXED_RE = re.compile(r'"(static/chunks/[A-Za-z0-9_.-]+\.js)"')
 
-# The only percent escapes chunk paths may carry: [ ] ( ) of dynamic segments and route
-# groups. Any other one (also %25) could decode into a traversal, even on a server that
-# decodes twice.
-_ALLOWED_ESCAPE = re.compile(r"%(?:5[BD]|2[89])", re.IGNORECASE)
+# The only percent escapes chunk paths may carry: [ ] ( ) @ of dynamic segments, route
+# groups and parallel slots. Any other one (also %25) could decode into a traversal, even
+# on a server that decodes twice.
+_ALLOWED_ESCAPE = re.compile(r"%(?:5[BD]|2[89]|40)", re.IGNORECASE)
 # A content hash in the file name: "page-0f3c1a2b3c4d5e6f.js", "1234.0f3c1a2b3c4d5e6f.js".
 # [W] Next.js production chunk names pin their content (not in docs/discovery/); only
 # names with such a hash are trusted from the cache, the rest is fetched every scan.
@@ -166,6 +178,7 @@ EXIT_HTTP = 4
 EXIT_WAIT = 5
 EXIT_DATA = 6
 EXIT_DRIFT = 7
+EXIT_SAME_BUILD = 8
 
 STOP_SOURCE = "scan_bundles"
 """``source`` of the STOP records the scanner writes."""
@@ -197,6 +210,8 @@ kody wyjścia:
      (baseline niezapisany): wynik i powody są wtedy wypisane
   7  --compare: są różnice względem pełnego wyniku (wynik wypisany, --baseline-out
      zapisany)
+  8  --unless-build: serwis nadal ma ten build; skan zakończony po pierwszej stronie,
+     bez wyniku
 
 Komunikaty na stderr:
   Uwaga (niepełny wynik): …  w wyniku może brakować ścieżek /api i akcji: strona
@@ -236,7 +251,7 @@ def is_chunk_path(path: str) -> bool:
     """A ``/_next/static/chunks/...js`` path: no query, no traversal, no odd escapes.
 
     The whole path must match ``CHUNK_RE`` (what the scanner finds in pages), its only
-    percent escapes may be ``%5B``, ``%5D``, ``%28`` and ``%29`` (any case), and no
+    percent escapes may be ``%5B``, ``%5D``, ``%28``, ``%29`` and ``%40`` (any case), and no
     segment may be empty, ``.`` or ``..``.
     """
     if not CHUNK_RE.fullmatch(path) or "%" in _ALLOWED_ESCAPE.sub("", path):
@@ -350,7 +365,12 @@ def lazy_chunks(runtime_js: str) -> set[str]:
     if match is None:
         raise ValueError("Runtime webpacka nie zawiera mapy chunków w znanym formacie.")
     try:
-        names, hashes = js_object(match.group(1)), js_object(match.group(2))
+        names = (
+            js_object(match["map"])
+            if match["map"]
+            else dict(_NAME_CASE.findall(match["cases"] or ""))
+        )
+        hashes = js_object(match["hashes"])
     except (ValueError, RecursionError) as err:
         raise ValueError(f"Nieczytelna mapa chunków w runtime webpacka ({err!r}).") from err
     out = {"/_next/" + path for path in LAZY_FIXED_RE.findall(runtime_js)}
@@ -360,8 +380,8 @@ def lazy_chunks(runtime_js: str) -> set[str]:
 
 
 def api_paths(js: str) -> set[str]:
-    """Every ``/api/...`` string literal in client code, as written (query included)."""
-    return set(API_RE.findall(js))
+    """Every ``/api/...`` path in client code, without its query and parameters."""
+    return {api_base_path(literal) for literal in API_RE.findall(js)}
 
 
 def server_actions(js: str) -> dict[str, str]:
@@ -614,6 +634,8 @@ class ScanResult:
     chunks_cached: int
     api: list[str]  # sorted
     actions: dict[str, str]  # name -> id, sorted by name
+    routes: list[str]  # page routes of the client, sorted
+    links: list[str]  # kinds of pages the pages link to, sorted
     incomplete: list[str]  # why the result may be incomplete; empty when it is complete
     redirects: dict[str, str | None]  # page -> printable target or None, in PAGES order
     missing: dict[str, int]  # page -> 404 or 410, in PAGES order
@@ -621,13 +643,18 @@ class ScanResult:
 
 @dataclass(frozen=True)
 class Baseline:
-    """What drift is measured on: ``/api`` paths and action names, without ids."""
+    """What drift is measured on: names that do not change from deploy to deploy."""
 
     api: frozenset[str]
-    actions: frozenset[str]
+    actions: frozenset[str]  # without ids
+    routes: frozenset[str]
+    links: frozenset[str]
 
     def to_json(self) -> dict[str, list[str]]:
-        return {"api": sorted(self.api), "actions": sorted(self.actions)}
+        return {kind: sorted(getattr(self, kind)) for kind in KINDS}
+
+
+KINDS = tuple(field.name for field in dataclasses.fields(Baseline))
 
 
 def _allowed_chunks(scanner: Scanner, paths: Iterable[str]) -> set[str]:
@@ -668,28 +695,34 @@ def _without_chunks(scanner: Scanner) -> str:
     )
 
 
-def scan(scanner: Scanner) -> ScanResult:
-    """Pages first, then the webpack runtime and its lazy chunks, then all chunks."""
-    chunks: set[str] = set()
-    builds: list[str] = []
+@dataclass(frozen=True)
+class _PagesRead:
+    """What the pages of a scan name."""
+
+    chunks: set[str]
+    builds: list[str]  # more than one: the site was deployed during the scan
+    links: set[str]
+
+
+def _read_pages(scanner: Scanner, known_build: str | None) -> _PagesRead:
+    """Every page of ``PAGES``; ends the scan after the first one on ``known_build``."""
+    read = _PagesRead(set(), [], set())
     for page in PAGES:
         html = scanner.page(page)
         found = build_id(html)
-        if found is not None and found not in builds:
-            builds.append(found)
-        chunks |= chunk_paths(html)
-    if not chunks:  # also when every page was skipped (``_without_chunks``)
-        raise ScanError(EXIT_DATA, _without_chunks(scanner))
-    if not builds:
-        _info("nie znaleziono build ID w HTML stron (zmiana formatu Next.js?).")
-    elif len(builds) > 1:
-        scanner.warn_incomplete(
-            f"strony podały różne build ID ({', '.join(builds)}): deploy w trakcie skanu? "
-            "Powtórz skan."
-        )
-    chunks = _allowed_chunks(scanner, chunks)
-    _check_chunk_limit(scanner, chunks)  # before the first chunk request
+        if found is not None and found == known_build and page == PAGES[0]:
+            raise ScanError(
+                EXIT_SAME_BUILD, f"Serwis nadal ma build {found}: skan zakończony po {page}."
+            )
+        if found is not None and found not in read.builds:
+            read.builds.append(found)
+        read.chunks.update(chunk_paths(html))
+        read.links.update(link_patterns(html))
+    return read
 
+
+def _lazy_chunks_of(scanner: Scanner, chunks: set[str]) -> set[str]:
+    """The chunks named only by the webpack runtime (one of ``chunks``)."""
     runtime = next((path for path in sorted(chunks) if "/webpack-" in path), None)
     if runtime is None:
         scanner.warn_incomplete(
@@ -702,8 +735,29 @@ def scan(scanner: Scanner) -> ScanResult:
         except ValueError as err:
             scanner.warn_incomplete(f"{err} Leniwe chunki pominięte.")
         else:
-            chunks |= _allowed_chunks(scanner, lazy)
-            _check_chunk_limit(scanner, chunks)  # the lazy map is known only now
+            allowed = _allowed_chunks(scanner, lazy)
+            _check_chunk_limit(scanner, chunks | allowed)  # the lazy map is known only now
+            return allowed
+    return set()
+
+
+def scan(scanner: Scanner, known_build: str | None = None) -> ScanResult:
+    """Pages first, then the webpack runtime and its lazy chunks, then all chunks."""
+    pages = _read_pages(scanner, known_build)
+    chunks, builds = pages.chunks, pages.builds
+    if not chunks:  # also when every page was skipped (``_without_chunks``)
+        raise ScanError(EXIT_DATA, _without_chunks(scanner))
+    if not builds:
+        _info("nie znaleziono build ID w HTML stron (zmiana formatu Next.js?).")
+    elif len(builds) > 1:
+        scanner.warn_incomplete(
+            f"strony podały różne build ID ({', '.join(builds)}): deploy w trakcie skanu? "
+            "Powtórz skan."
+        )
+    chunks = _allowed_chunks(scanner, chunks)
+    _check_chunk_limit(scanner, chunks)  # before the first chunk request
+
+    chunks |= _lazy_chunks_of(scanner, chunks)
 
     api: set[str] = set()
     actions: dict[str, str] = {}
@@ -719,6 +773,8 @@ def scan(scanner: Scanner) -> ScanResult:
         chunks_cached=scanner.cached,
         api=sorted(api),
         actions=dict(sorted(actions.items())),
+        routes=sorted({route for route in map(page_route, chunks) if route is not None}),
+        links=sorted(pages.links),
         incomplete=list(scanner.incomplete),
         redirects=dict(scanner.redirects),
         missing=dict(scanner.missing),
@@ -726,7 +782,7 @@ def scan(scanner: Scanner) -> ScanResult:
 
 
 def baseline_of(result: ScanResult) -> Baseline:
-    return Baseline(frozenset(result.api), frozenset(result.actions))
+    return Baseline(**{kind: frozenset(getattr(result, kind)) for kind in KINDS})
 
 
 def _strings(value: object) -> TypeGuard[list[str]]:
@@ -734,8 +790,8 @@ def _strings(value: object) -> TypeGuard[list[str]]:
 
 
 def load_baseline(path: Path) -> Baseline:
-    """``{"api": [paths], "actions": [names]}``; ``actions`` may also be ``{name: id}``
-    (the ``--json`` output), the ids are ignored. Other keys are ignored too."""
+    """A list of names under each of ``KINDS``; ``actions`` may also be ``{name: id}`` (the
+    ``--json`` output), the ids are ignored. Other keys are ignored too."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as err:
@@ -748,27 +804,27 @@ def load_baseline(path: Path) -> Baseline:
         raise ScanError(
             EXIT_USAGE, f"Nie da się odczytać baseline {path}: {err}. Skan się nie zaczął."
         ) from err
-    api = data.get("api") if isinstance(data, dict) else None
-    actions = data.get("actions") if isinstance(data, dict) else None
+    names = dict(data) if isinstance(data, dict) else {}
+    actions = names.get("actions")
     if isinstance(actions, dict) and all(isinstance(value, str) for value in actions.values()):
-        actions = list(actions)
-    if not (_strings(api) and _strings(actions)):
+        names["actions"] = list(actions)
+    if not all(_strings(names.get(kind)) for kind in KINDS):
         raise ScanError(
             EXIT_USAGE,
-            f'Baseline {path} ma zły format: oczekiwano {{"api": [ścieżki], "actions": '
-            "[nazwy akcji]}. Skan się nie zaczął.",
+            f"Baseline {path} ma zły format: oczekiwano list nazw pod kluczami "
+            f"{', '.join(KINDS)}. Skan się nie zaczął.",
         )
-    return Baseline(frozenset(api), frozenset(actions))
+    return Baseline(**{kind: frozenset(names[kind]) for kind in KINDS})
 
 
 def compare(current: Baseline, previous: Baseline) -> dict[str, list[str]]:
-    """New and removed ``/api`` paths and action names, sorted."""
-    return {
-        "api_added": sorted(current.api - previous.api),
-        "api_removed": sorted(previous.api - current.api),
-        "actions_added": sorted(current.actions - previous.actions),
-        "actions_removed": sorted(previous.actions - current.actions),
-    }
+    """New and removed names of every kind, sorted."""
+    drift: dict[str, list[str]] = {}
+    for kind in KINDS:
+        now, before = getattr(current, kind), getattr(previous, kind)
+        drift[f"{kind}_added"] = sorted(now - before)
+        drift[f"{kind}_removed"] = sorted(before - now)
+    return drift
 
 
 # --- output and command line --------------------------------------------------------
@@ -797,6 +853,12 @@ def _print_text(
     print("\n## server actions")
     for name, action_id in result.actions.items():
         print(f"  {name:32} {action_id}")
+    print("\n## trasy stron")
+    for route in result.routes:
+        print(f"  {route}")
+    print("\n## rodzaje linków")
+    for link in result.links:
+        print(f"  {link}")
     if drift is not None and baseline is not None:
         _print_drift(drift, baseline)
 
@@ -814,7 +876,12 @@ def _print_drift(drift: dict[str, list[str]], baseline: Path) -> None:
     if not any(drift.values()):
         print("  brak różnic")
         return
-    for title, kind in (("ścieżki /api", "api"), ("server actions (nazwy)", "actions")):
+    for title, kind in (
+        ("ścieżki /api", "api"),
+        ("server actions (nazwy)", "actions"),
+        ("trasy stron", "routes"),
+        ("rodzaje linków", "links"),
+    ):
         print(f"  {title}:")
         for item in drift[f"{kind}_added"]:
             print(f"    + {item}")
@@ -825,12 +892,13 @@ def _print_drift(drift: dict[str, list[str]], baseline: Path) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python3 recon/scan_bundles.py",
-        description="Skan bundli JS deweloperuch.pl: build ID, ścieżki /api/* i server "
-        "actions, do wykrywania zmian po deployu serwisu (D7). Każde zapytanie przechodzi "
-        "przez wspólny limiter (1 zapytanie/s); skaner pobiera tylko strony z listy PAGES "
-        "i chunki /_next/static/chunks/*.js (ok. 140 zapytań przy pustym cache). Żywe "
-        "uruchomienie tylko wtedy, gdy wymaga go zmiana (D9; zgoda autorów serwisu, U1, "
-        "od 2026-10-14).",
+        description="Skan bundli JS deweloperuch.pl: build ID, ścieżki /api/*, server "
+        "actions, trasy stron i rodzaje linków, do wykrywania zmian po deployu serwisu "
+        "(D7). Każde zapytanie przechodzi przez wspólny limiter (1 zapytanie/s); "
+        "skaner pobiera tylko strony z listy PAGES "
+        "i chunki /_next/static/chunks/*.js (ok. 170 zapytań przy pustym cache). Żywe "
+        "uruchomienie tylko według harmonogramu workflow albo gdy wymaga go zmiana (D7, "
+        "D9; zgoda autorów serwisu, U1, od 2026-10-14).",
         epilog=EXIT_CODES_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -838,8 +906,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--json",
         action="store_true",
         help="wynik jako JSON: build_id, pages, chunks, chunks_fetched, chunks_cached, api "
-        "(posortowane), actions (nazwa -> id), incomplete (powody niepełnego wyniku, pusta "
-        "lista przy pełnym), redirects (strona -> cel przekierowania w obrębie serwisu, za "
+        "(posortowane), actions (nazwa -> id), routes, links, incomplete (powody "
+        "niepełnego wyniku, pusta lista przy pełnym), redirects (strona -> cel "
+        "przekierowania w obrębie serwisu, za "
         "którym skaner nie podąża; null bez nagłówka Location) i missing (strona -> kod 404 "
         "albo 410), puste obiekty bez takich stron; z --compare także drift",
     )
@@ -847,15 +916,20 @@ def build_parser() -> argparse.ArgumentParser:
         "--compare",
         type=Path,
         metavar="PLIK",
-        help='porównaj z baseline {"api": [...], "actions": [nazwy]}: nowe i usunięte '
-        "ścieżki /api i nazwy akcji (ID akcji i build ID się nie liczą); różnice: kod 7",
+        help="porównaj z baseline (JSON z listami api, actions, routes i links): nowe "
+        "i usunięte nazwy (ID akcji i build ID się nie liczą); różnice: kod 7",
     )
     parser.add_argument(
         "--baseline-out",
         type=Path,
         metavar="PLIK",
-        help="po udanym skanie zapisz baseline (posortowane api i nazwy akcji) do PLIK, "
+        help="po udanym skanie zapisz baseline (posortowane listy nazw) do PLIK, "
         "atomowo; istniejący plik zostaje zastąpiony",
+    )
+    parser.add_argument(
+        "--unless-build",
+        metavar="ID",
+        help="zakończ po pierwszej stronie (kod 8), jeśli serwis nadal ma build ID",
     )
     parser.add_argument(
         "--save-pages",
@@ -891,7 +965,7 @@ def main(
             clock,
             pages_dir=args.save_pages,
         )
-        result = scan(scanner)
+        result = scan(scanner, args.unless_build)
         current = baseline_of(result)
         if previous is not None:
             drift = compare(current, previous)

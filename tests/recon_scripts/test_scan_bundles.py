@@ -49,17 +49,18 @@ from support.providers.scanner_env import ScannerEnv
 
 SCANNER = REPO / "recon" / "scan_bundles.py"
 
-USAGE, STOP, HTTP_ERROR, WAIT, NO_DATA, DRIFT = 2, 3, 4, 5, 6, 7
+USAGE, STOP, HTTP_ERROR, WAIT, NO_DATA, DRIFT, SAME_BUILD = 2, 3, 4, 5, 6, 7, 8
 
 # --- fixtures: a tiny Next.js site -----------------------------------------------------
 
 
 EXPECTED_API = [
-    "/api/cities?q=",
-    "/api/investments/${t}/sale-events",
+    "/api/cities",
+    "/api/investments",
     "/api/map/investments",
-    "/api/offer-count?city=",
+    "/api/offer-count",
 ]
+EXPECTED_ROUTES = ["/ceny-ofertowe/[city]/mieszkania"]
 EXPECTED_ACTIONS = {
     "createInvestmentAction": INVEST_ID,
     "fetchStandaloneValuation": VALUATION_ID,
@@ -147,6 +148,8 @@ def test_json_output_format(env: ScannerEnv, capsys: pytest.CaptureFixture[str])
         "chunks_cached": 0,
         "api": EXPECTED_API,
         "actions": EXPECTED_ACTIONS,
+        "routes": EXPECTED_ROUTES,
+        "links": [],
         "incomplete": [],
         "redirects": {},
         "missing": {},
@@ -1063,6 +1066,24 @@ def test_lazy_chunks_from_the_webpack_runtime() -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "file"),
+    [
+        ('7776===e?"477d4af2":e', "477d4af2.aaaa1111bbbb2222.js"),
+        ('12===e?"other":7776===e?"477d4af2":e', "477d4af2.aaaa1111bbbb2222.js"),
+        ("e", "7776.aaaa1111bbbb2222.js"),
+    ],
+)
+def test_lazy_chunks_named_by_comparisons(name: str, file: str) -> None:
+    """The form of the 2.0 runtime (T62): few chunks have a name of their own."""
+    runtime = (
+        f'r.u=e=>"static/chunks/"+({name})+"."+'
+        '({7776:"aaaa1111bbbb2222",789:"eeee5555ffff6666"})[e]+".js"'
+    )
+
+    assert scan_bundles.lazy_chunks(runtime) == {CHUNKS + file, LAZY_BY_ID}
+
+
+@pytest.mark.parametrize(
     "runtime",
     [
         "(()=>{})();",  # no chunk map: bundler or format changed
@@ -1232,12 +1253,34 @@ def test_api_paths_and_actions() -> None:
     assert scan_bundles.server_actions(js) == EXPECTED_ACTIONS
 
 
+# --- --unless-build ---------------------------------------------------------------------
+
+
+def test_the_known_build_ends_the_scan_after_one_request(
+    env: ScannerEnv, capsys: pytest.CaptureFixture[str]
+) -> None:
+    site = env.site()
+
+    assert env.run(["--json", "--unless-build", "BUILD_a1-b2"], site) == SAME_BUILD
+
+    assert site.paths == [scan_bundles.PAGES[0]]
+    assert capsys.readouterr().out == ""
+
+
+def test_another_build_is_scanned_in_full(env: ScannerEnv) -> None:
+    site = env.site()
+
+    assert env.run(["--json", "--unless-build", "OLD"], site) == 0
+
+    assert len(site.requests) == len(scan_bundles.PAGES) + len(CHUNK_JS)
+
+
 # --- baseline and --compare -------------------------------------------------------------
 
 
-def write_baseline(tmp_path: Path, data: Any) -> Path:
+def write_baseline(tmp_path: Path, data: dict[str, Any]) -> Path:
     path = tmp_path / "scan.json"
-    path.write_text(json.dumps(data), encoding="utf-8")
+    path.write_text(json.dumps({"routes": EXPECTED_ROUTES, "links": [], **data}), encoding="utf-8")
     return path
 
 
@@ -1257,12 +1300,14 @@ def test_compare_reports_new_and_removed(
         tmp_path,
         {
             "api": [
-                "/api/cities?q=",
+                "/api/cities",
                 "/api/gone",
                 "/api/map/investments",
-                "/api/offer-count?city=",
+                "/api/offer-count",
             ],
             "actions": ["fetchStandaloneValuation", "removedAction"],
+            "routes": ["/gone"],
+            "links": ["/wycena"],
         },
     )
 
@@ -1270,10 +1315,14 @@ def test_compare_reports_new_and_removed(
 
     data = json.loads(capsys.readouterr().out)
     assert data["drift"] == {
-        "api_added": ["/api/investments/${t}/sale-events"],
+        "api_added": ["/api/investments"],
         "api_removed": ["/api/gone"],
         "actions_added": ["createInvestmentAction"],
         "actions_removed": ["removedAction"],
+        "routes_added": EXPECTED_ROUTES,
+        "routes_removed": ["/gone"],
+        "links_added": [],
+        "links_removed": ["/wycena"],
     }
     assert data["api"] == EXPECTED_API  # the scan result is still complete
 
@@ -1286,7 +1335,7 @@ def test_compare_text_lists_the_differences(
     assert env.run(["--compare", str(baseline)], env.site()) == DRIFT
 
     out = capsys.readouterr().out
-    assert "+ /api/cities?q=" in out
+    assert "+ /api/cities" in out
     assert "- /api/gone" in out
     assert "+ fetchStandaloneValuation" in out
 
@@ -1307,6 +1356,10 @@ def test_compare_ignores_action_ids_and_build_id(
         "api_removed": [],
         "actions_added": [],
         "actions_removed": [],
+        "routes_added": [],
+        "routes_removed": [],
+        "links_added": [],
+        "links_removed": [],
     }
 
 
@@ -1356,6 +1409,8 @@ def test_baseline_out_writes_names_only_sorted(
     assert json.loads(target.read_text(encoding="utf-8")) == {
         "api": EXPECTED_API,
         "actions": sorted(EXPECTED_ACTIONS),
+        "routes": EXPECTED_ROUTES,
+        "links": [],
     }
     assert target.read_text(encoding="utf-8").endswith("\n")
     assert [p.name for p in target.parent.iterdir()] == ["scan.json"]  # no temp files left
