@@ -4,6 +4,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Maintenance, not part of the package: when the daily check of every tool (`live.yml`) fails, the workflow opens a GitHub issue and, when a tool does not work, starts Claude, which looks for the cause and opens a pull request. The issue closes itself after the next green run.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
