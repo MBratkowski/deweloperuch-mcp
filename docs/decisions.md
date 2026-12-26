@@ -48,9 +48,11 @@ Short architecture decision records (ADRs), newest last. Status: **accepted**, *
 
 The CLI and the MCP server call the same core; neither talks to the service directly. Raw service data for debugging comes from `recon/probe.py`, not from the CLI. The current structure is described in D16 and D17.
 
-## D7. Detecting service drift (proposed)
+## D7. Detecting service drift (accepted 2026-12-26)
 
-`recon/scan_bundles.py` lists the `/api/*` paths and server actions in the service's current JavaScript bundles. Contract tests on recorded responses plus occasional manual scanner runs show changes after the service deploys. No automatic crawling in CI.
+`recon/scan_bundles.py` lists what the service offers, in names that stay the same between deploys: the `/api/*` paths, server actions and page routes in its current JavaScript bundles and the kinds of links in its pages. `.github/workflows/service-scan.yml` runs it twice a week from `main` (2026-12-26, user's request: a CI job that notices new functionality) and opens an issue, labelled `new-on-service`, when a name is new. Contract tests on recorded responses and the daily `live.yml` show what broke; this shows what appeared.
+
+It stays a fixed, small scan, not a crawl: the pages of `PAGES` and the chunks they name, never `/api/`, never a link it found. While the build is the one scanned last, a run is 1 request; after a deploy it is the pages (about 25) and the changed chunks, about 170 requests with an empty cache.
 
 ## D8. Technology stack: Python (accepted 2026-10-09)
 
@@ -61,14 +63,14 @@ Rationale: the domain is mostly normalisation and aggregation of inconsistent ba
 ## D9. Live requests are rare and deliberate (accepted 2026-10-09; updated 2026-10-14)
 
 **Context.** `robots.txt` excludes `/api/` for automated clients. On 2026-10-14 the authors of deweloperuch.pl agreed to the project's use of the service, with no conditions (U1 resolved).
-**Decision.** Development never crawls the service. Live requests — the e2e suite after changes, checking a hypothesis, a bundle scan — are sent only when a change needs them, always through the shared limiter and STOP record. The User-Agent is one constant in `src/deweloperuch_mcp/identity.py` (re-exported by `recon/config.py`); a test enforces a single definition.
+**Decision.** Development never crawls the service. Live requests — the e2e suite after changes, checking a hypothesis, a manual bundle scan — are sent only when a change needs them (the two scheduled workflows of D7 and D10 are the exceptions), always through the shared limiter and STOP record. The User-Agent is one constant in `src/deweloperuch_mcp/identity.py` (re-exported by `recon/config.py`); a test enforces a single definition.
 
 ## D10. Safeguards in development (accepted 2026-10-09)
 
 - Offline tests block the network with `pytest-socket`. MCP server tests allow only AF_UNIX sockets (needed by the asyncio loop); tests that start subprocesses install the same guard in them.
 - Offline tests use real service responses (samples in `docs/discovery/samples/`, raw payloads in `tests/fixtures/`), not payloads built from assumptions, unless a test checks a shape itself.
 - The optional live suite `tests/e2e/` talks to the service only through subprocesses (the MCP server over stdio, the CLI and `probe`), runs only with `DEWELOPERUCH_LIVE=1` and `-m live`, has a hard request budget, uses the shared limiter and STOP record, and stops on the first STOP. A default `uv run pytest` never touches the network.
-- CI on pushes and pull requests is offline. The one exception is the scheduled workflow `.github/workflows/live.yml` (2026-12-24, user's request: a test in CI that checks that every tool works): once a day, from `main` only, it runs the live tests marked `smoke`, at least one per MCP tool, about 20 requests at 1 per second. It never retries and ends on the first STOP. The full live suite is never run in CI.
+- CI on pushes and pull requests is offline. The exceptions are two scheduled workflows: `.github/workflows/service-scan.yml` (D7) and `.github/workflows/live.yml` (2026-12-24, user's request: a test in CI that checks that every tool works): once a day, from `main` only, it runs the live tests marked `smoke`, at least one per MCP tool, about 20 requests at 1 per second. It never retries and ends on the first STOP. The full live suite is never run in CI.
 - A red run of `live.yml` opens an issue; when a tool fails (exit code 1, never after a STOP or a service error), the same workflow starts Claude to repair it (2026-12-26, user's request). To see what the service answers now, Claude may send at most 10 single requests with `recon/probe.py` and run the failed `smoke` tests once, through the limiter and the STOP record of its runner. The number is an instruction (`.github/repair-live-check.md`), not a technical limit. Claude opens a pull request; only a person merges it.
 - The repository also contains Claude Code hooks (`.claude/`) used during development as a safety net: they block service URLs in shell commands, lifting a STOP, and edits outside an agent's files, and they run ruff and mypy after every Python edit.
 

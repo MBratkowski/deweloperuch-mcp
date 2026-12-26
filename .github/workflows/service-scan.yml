@@ -1,0 +1,134 @@
+# Twice a week: looks for new functionality on deweloperuch.pl and opens an issue (label
+# `new-on-service`) when there is any: a new kind of page, link, /api path or server action
+# (docs/decisions.md, D7). recon/scan_bundles.py reads the pages of its fixed list and the
+# site's JavaScript at 1 request per second, never /api, never retried.
+#
+# Requests: 1 while the site still runs the build of the last scan. After a deploy the pages
+# (about 25) and the chunks that changed; about 170 with an empty chunk cache. The cache of
+# Actions drops an entry unused for 7 days, hence twice a week and not once.
+#
+# What is already known is scan.json on the orphan branch `service-scan`, which the first run
+# creates: it opens no issue and lists everything it found in its summary.
+# .github/scripts/report_service_changes.py updates the file. The issue comes before the push: when a step fails, the next run reports
+# again rather than never.
+#
+# Reading a red run: exit code 3 of the scan is a STOP (the service refused the runner): do
+# not rerun it, disable the workflow in the Actions tab and find the cause first. The other
+# codes: docs/configuration.md. A red report step means an incomplete scan (run summary).
+#
+# Scheduled workflows run only from the default branch (main); run it by hand with
+# workflow_dispatch (Actions tab).
+name: service-scan
+
+on:
+  schedule:
+    - cron: "47 5 * * 1,4" # Monday and Thursday, 05:47 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: service-scan
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: New functionality on the service
+    if: github.repository == 'MBratkowski/deweloperuch-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # push to the service-scan branch
+      issues: write
+    env:
+      XDG_CACHE_HOME: ${{ github.workspace }}/.scan-cache
+      KNOWN: ${{ github.workspace }}/.scan-known
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: false # the scripts have no dependencies
+      - uses: actions/cache@v6
+        with:
+          path: .scan-cache/deweloperuch-mcp/chunks
+          key: service-chunks-${{ github.run_id }}
+          restore-keys: service-chunks-
+      - name: Check out what is known (an orphan branch on the first run)
+        run: |
+          # Exit 2: no such branch.
+          found=0
+          git ls-remote --exit-code origin refs/heads/service-scan > /dev/null || found=$?
+          if [ "$found" -eq 0 ]; then
+            git fetch --no-tags --depth=1 origin refs/heads/service-scan
+            git worktree add -B service-scan "$KNOWN" FETCH_HEAD
+          elif [ "$found" -eq 2 ]; then
+            git worktree add --orphan -b service-scan "$KNOWN"
+          else
+            echo "::error::Could not list the branches of origin (git ls-remote exit $found)"
+            exit 1
+          fi
+      - name: Scan the service (live)
+        id: scan
+        run: |
+          # 0 nothing new, 7 differences, 6 with a result: incomplete, still reported;
+          # 8 the build of the last scan, nothing to report. Anything else fails the run.
+          build=""
+          options=(--json)
+          if [ -f "$KNOWN/scan.json" ]; then
+            options+=(--compare "$KNOWN/scan.json")
+            build="$(jq -r '.build_id // empty' "$KNOWN/scan.json")"
+            if [ -n "$build" ]; then options+=("--unless-build=$build"); fi
+          fi
+          code=0
+          uv run --no-project --python 3.13 python recon/scan_bundles.py "${options[@]}" \
+            > "$RUNNER_TEMP/scan.json" || code=$?
+          if [ "$code" -eq 8 ]; then
+            echo "The site still runs build \`$build\`: nothing to scan." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$code" -eq 0 ] || [ "$code" -eq 7 ] \
+            || { [ "$code" -eq 6 ] && [ -s "$RUNNER_TEMP/scan.json" ]; }; then
+            echo "scanned=true" >> "$GITHUB_OUTPUT"
+          else
+            exit "$code"
+          fi
+      - name: Compare with what is known
+        id: report
+        if: steps.scan.outputs.scanned == 'true'
+        run: |
+          code=0
+          uv run --no-project --python 3.13 python .github/scripts/report_service_changes.py \
+            --scan "$RUNNER_TEMP/scan.json" --known "$KNOWN/scan.json" \
+            --issue-dir "$RUNNER_TEMP/issue" > "$RUNNER_TEMP/report.md" || code=$?
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" -le 1 ]
+      - name: Open an issue about what is new
+        if: steps.scan.outputs.scanned == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/issue/title.txt" ]; then
+            echo "Nothing new."
+            exit 0
+          fi
+          gh label create new-on-service --force --color 1D76DB \
+            --description "Found by the scheduled scan of deweloperuch.pl"
+          gh issue create --label new-on-service \
+            --title "$(cat "$RUNNER_TEMP/issue/title.txt")" \
+            --body-file "$RUNNER_TEMP/issue/body.md"
+      - name: Remember what was found (push to the service-scan branch only)
+        if: steps.scan.outputs.scanned == 'true'
+        run: |
+          git -C "$KNOWN" add --all
+          if git -C "$KNOWN" diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git -C "$KNOWN" \
+            -c user.name="github-actions[bot]" \
+            -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet --message "Scan of $(date -u +%F)"
+          git push origin refs/heads/service-scan:refs/heads/service-scan
+      - name: Fail the run when the scan was incomplete (see the summary)
+        if: steps.report.outputs.code == '1'
+        run: exit 1

@@ -124,6 +124,16 @@ To run the workflow by hand after it is on `main`: `gh workflow run stats.yml --
 - A ruleset or branch protection that matches all branches would reject the push to `stats`.
 - `make types` type-checks `.github/scripts`; pytest `pythonpath`, ruff `src`, mypy `mypy_path` and vulture `paths` include it. The offline tests are in `tests/repo_stats/`. Nothing here is part of the published package (sdist and wheel use `only-include`).
 
+## Scan for new functionality
+
+`.github/workflows/service-scan.yml` runs `recon/scan_bundles.py` on Mondays and Thursdays at 05:47 UTC (and on `workflow_dispatch`) and opens an issue labelled `new-on-service` when the service has a kind of page, link, `/api` path or server action it did not have before. It also reports, once, a page of the scanner's list that moved or is gone. It does not see changes inside a page or an answer that keep these names, such as a new filter or field.
+
+- **What is known** is `scan.json` on the orphan branch `service-scan`; `.github/scripts/report_service_changes.py` compares and updates it, so an issue may simply be closed. The first run creates the branch, opens no issue and lists everything it found in the run's summary.
+- **Requests**: 1 while the site runs the build scanned last, otherwise about 25 pages and the changed chunks (about 170 with an empty cache).
+- **A red run**: when the scan step failed with exit code 3, the service refused the runner (STOP): do not rerun, disable the workflow and find the cause. Other codes: [docs/configuration.md](docs/configuration.md#exit-codes). When the last step failed, the scan was incomplete for the reasons in the summary; what it found is reported all the same, and the next run scans that build again.
+
+The caveats of the statistics archive about disabled schedules and branch rules hold here too.
+
 ## Daily live check
 
 `.github/workflows/live.yml` calls every MCP tool against the service once a day ([tests/e2e/README.md](tests/e2e/README.md)). What a red run does:
@@ -150,7 +160,7 @@ The service is a community project. Code and tests must keep these rules:
 - Never bypass protections. On 401, 403, 429 or a challenge (captcha, WAF) the client stops and records it; do not add retries or workarounds around that.
 - Never change the `User-Agent` to imitate a browser or hide what the client is. It is `deweloperuch-mcp/<version> (+repository URL)`, defined once in `identity.py`. The service's authors have agreed to the project's use of the service, with no conditions; that is why the client is open about itself, and why it must stay as frugal as above.
 - Honour the cache headers and `Retry-After`.
-- Tests never touch the network (`pytest-socket` enforces it) and use real responses stored in `docs/discovery/samples/` and `tests/fixtures/`. The optional live suite in `tests/e2e/` (`DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e`) sends real requests: run it only when a change really needs it, never in a loop and never in CI. The one exception is the small daily check of every tool, `.github/workflows/live.yml` (D10): do not add live requests to any other workflow.
+- Tests never touch the network (`pytest-socket` enforces it) and use real responses stored in `docs/discovery/samples/` and `tests/fixtures/`. The optional live suite in `tests/e2e/` (`DEWELOPERUCH_LIVE=1 uv run pytest -m live tests/e2e`) sends real requests: run it only when a change really needs it, never in a loop and never in CI. The exceptions are two scheduled workflows, the small daily check of every tool (`.github/workflows/live.yml`, D10) and the scan for new functionality (`.github/workflows/service-scan.yml`, D7): do not add live requests to any other workflow.
 
 ## Architecture rules
 
@@ -168,7 +178,7 @@ The package `src/deweloperuch_mcp/` has the layers `consumers` (CLI and MCP) →
 
 - `tests/unit/` mirrors `src/`: the test for `src/deweloperuch_mcp/<path>/<module>.py` is `tests/unit/<path>/test_<module>.py`.
 - `tests/support/` holds test infrastructure only (fakes, builders, checks, the live harness); it contains no tests.
-- Other folders: `contract` (samples against the DTOs), `integration`, `characterization` (golden outputs of the CLI and MCP in `tests/golden/`), `architecture`, `safeguards`, `recon_scripts`, `repo_stats` (the statistics archive script, on real GitHub and PyPI responses in `tests/fixtures/repo_stats/`), `e2e`.
+- Other folders: `contract` (samples against the DTOs), `integration`, `characterization` (golden outputs of the CLI and MCP in `tests/golden/`), `architecture`, `safeguards`, `recon_scripts` (also the report of the scan for new functionality), `repo_stats` (the statistics archive script, on real GitHub and PyPI responses in `tests/fixtures/repo_stats/`), `e2e`.
 - After an intended change of tool descriptions or output, refresh the snapshot with `DEWELOPERUCH_UPDATE_SNAPSHOTS=1 uv run pytest tests/unit/consumers/mcp/test_server.py` and the goldens with `DEWELOPERUCH_UPDATE_GOLDEN=1 uv run pytest tests/characterization`, then review the diff.
 
 ## Language
