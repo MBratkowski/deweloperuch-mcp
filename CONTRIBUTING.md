@@ -134,6 +134,23 @@ To run the workflow by hand after it is on `main`: `gh workflow run stats.yml --
 
 The caveats of the statistics archive about disabled schedules and branch rules hold here too.
 
+## Daily live check
+
+`.github/workflows/live.yml` calls every MCP tool against the service once a day ([tests/e2e/README.md](tests/e2e/README.md)). What a red run does:
+
+| Exit code | Issue | Claude |
+|---|---|---|
+| 1: a tool does not work | yes | started: finds the cause, opens a pull request or comments on the issue |
+| 3: STOP, the service refused the runner | yes | no: disable the workflow and find the cause |
+| 4: the service was unavailable | yes | no: the next run checks again |
+| other: the run broke outside the tests | yes | no |
+
+- There is one open issue at a time, with the label `live-check`. A later red run comments on it only when something changed; a green run closes it.
+- Claude starts once for the same failed tests. To start it again, run the workflow by hand (Actions tab, `live`, "Run workflow").
+- `.github/scripts/report_live_check.py` (standard library and the `gh` CLI) writes the issue and decides about the repair; its offline tests are in `tests/live_check/`. `.github/repair-live-check.md` holds Claude's instructions.
+
+**Setup.** Claude needs one Actions secret: `CLAUDE_CODE_OAUTH_TOKEN` (made with `claude setup-token`, uses a Claude subscription) or `ANTHROPIC_API_KEY` (API billing). It also needs the [Claude GitHub App](https://github.com/apps/claude) on this repository: its token pushes the branch, so that CI runs on the pull request. Without a secret the workflow still opens the issue and says that Claude was not started.
+
 ## Polite-client rules
 
 The service is a community project. Code and tests must keep these rules:

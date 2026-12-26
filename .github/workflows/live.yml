@@ -4,6 +4,12 @@
 # exception to "no live requests in CI" (docs/decisions.md, D10). Pull requests and pushes
 # never start it.
 #
+# The job `report` keeps one issue (label `live-check`) about a red run and closes it after a
+# green one (.github/scripts/report_live_check.py). When a tool fails (exit code 1), the job
+# `repair` then starts Claude, which opens a pull request; a person reviews and merges it.
+# Claude is not started after a STOP or when the service is down, and only once for the same
+# failed tests, unless the workflow is run by hand. Setup: CONTRIBUTING.md, "Daily live check".
+#
 # Reading a red run: tests/e2e/README.md. After exit code 3 (STOP: the service refused the
 # runner) do not rerun it: disable the workflow in the Actions tab and find the cause first.
 #
@@ -29,6 +35,8 @@ jobs:
     if: github.repository == 'MBratkowski/deweloperuch-mcp' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      code: ${{ steps.live.outputs.code }}
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.3.0
@@ -36,14 +44,117 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - name: Call every tool (live)
+        id: live
+        timeout-minutes: 10
         env:
           DEWELOPERUCH_LIVE: "1"
-        run: uv run pytest -m "live and smoke" tests/e2e -rs --basetemp="$RUNNER_TEMP/live"
-      - name: Keep the server logs of a failed run
+        run: |
+          result="$RUNNER_TEMP/live-result"
+          mkdir -p "$result"
+          # `exit` below ends the step with pytest's own code, not tee's.
+          set +e
+          uv run pytest -m "live and smoke" tests/e2e -rs --basetemp="$result/live" \
+            --junitxml="$result/junit.xml" 2>&1 | tee "$result/pytest.log"
+          code="${PIPESTATUS[0]}"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit "$code"
+      - name: Keep the result and the server logs of a failed run
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: live-logs
-          path: ${{ runner.temp }}/live/**/*.log
+          name: live-result
+          path: |
+            ${{ runner.temp }}/live-result/junit.xml
+            ${{ runner.temp }}/live-result/pytest.log
+            ${{ runner.temp }}/live-result/live/**/*.log
           if-no-files-found: ignore
           retention-days: 14
+
+  report:
+    name: Issue about the result
+    needs: tools
+    # Also after a failed `tools`; not after a skipped or cancelled one.
+    if: ${{ !cancelled() && (needs.tools.result == 'success' || needs.tools.result == 'failure') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issue: ${{ steps.report.outputs.issue }}
+      repair: ${{ steps.report.outputs.repair }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: needs.tools.result == 'failure'
+        continue-on-error: true # no artifact when the run broke before the tests
+        with:
+          name: live-result
+          path: build/live-result
+      - name: Open, update or close the issue
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXIT_CODE: ${{ needs.tools.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CAN_REPAIR: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' || secrets.ANTHROPIC_API_KEY != '' }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          options=()
+          if [ "$CAN_REPAIR" = true ]; then options+=(--can-repair); fi
+          if [ "$BY_HAND" = true ]; then options+=(--force-repair); fi
+          python3 .github/scripts/report_live_check.py --repo "$GITHUB_REPOSITORY" \
+            --exit-code "$EXIT_CODE" --result build/live-result --run-url "$RUN_URL" "${options[@]}"
+
+  repair:
+    name: Claude repairs the failed tools
+    needs: report
+    if: ${{ !cancelled() && needs.report.outputs.repair == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write # the last step's comment; Claude itself acts as the Claude GitHub App
+      id-token: write # exchanged for the app's token, so that CI runs on the pull request
+    env:
+      DEWELOPERUCH_LIVE: "1" # half of the switch: the live tests also need `-m live`
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - uses: actions/download-artifact@v8
+        with:
+          name: live-result
+          path: build/live-result
+      - name: Find the cause and open a pull request
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            The daily live check of the MCP tools failed. Read .github/repair-live-check.md and follow it.
+
+            Issue: #${{ needs.report.outputs.issue }}
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+            Branch: fix/live-check-${{ github.run_id }}
+          # acceptEdits: a command that no rule below covers is denied, not asked about.
+          claude_args: |
+            --permission-mode acceptEdits
+            --max-turns 150
+            --allowedTools "Bash(uv run pytest:*),Bash(uv run python recon/probe.py:*),Bash(uv run ruff:*),Bash(uv run mypy:*),Bash(make fast),Bash(make skill),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git switch -c fix/live-check-${{ github.run_id }}),Bash(git add:*),Bash(git commit:*),Bash(git push origin fix/live-check-${{ github.run_id }}),Bash(gh pr create:*),Bash(gh issue comment ${{ needs.report.outputs.issue }}:*)"
+            --disallowedTools "WebFetch,WebSearch"
+      - name: Say in the issue that the repair broke
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ needs.report.outputs.issue }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" \
+            --body "Claude's repair run broke before it finished: $RUN_URL. Run the workflow by hand to start it again."
