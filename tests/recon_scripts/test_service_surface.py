@@ -3,6 +3,7 @@
 import pytest
 
 from service_surface import api_base_path, link_pattern, link_patterns, page_route
+from support.fakes.scanner_site import flight_push
 from support.paths import RSC_FIXTURES
 
 APP = "/_next/static/chunks/app/"
@@ -67,9 +68,18 @@ def test_links_are_read_from_attributes_and_from_escaped_flight_data() -> None:
     assert link_patterns(html) == {"/wycena", "/o-nas"}
 
 
+def test_a_link_cut_between_two_flight_chunks_is_read_whole() -> None:
+    """[P 2026-12-26] The first scheduled scan recorded such a half, ``/ceny-tran``."""
+    html = flight_push('1:{"href":"/ceny-tran') + flight_push('sakcyjne/polska/miasta"}\n')
+
+    assert link_patterns(html) == {"/ceny-transakcyjne/*/miasta"}
+
+
 def test_real_pages_give_few_patterns_whatever_the_place() -> None:
     """Pages of ten places and powiats: hundreds of links, no place among the patterns."""
-    pages = [path.read_text(encoding="utf-8") for path in RSC_FIXTURES.glob("rentals_*.rsc")]
+    pages = [
+        flight_push(path.read_text(encoding="utf-8")) for path in RSC_FIXTURES.glob("rentals_*.rsc")
+    ]
 
     assert set().union(*map(link_patterns, pages)) == {
         "/",

@@ -16,10 +16,13 @@ import re
 from collections.abc import Iterable
 from urllib.parse import unquote
 
+from flight import flight_from_html
+
 _APP_CHUNKS = "/_next/static/chunks/app/"
 _PAGE_FILE = re.compile(r"page(?:-[0-9a-f]+)?\.js")
-# An attribute (href="/a") or a prop in the page's escaped flight data (\"href\":\"/a\").
-_HREF = re.compile(r"""\bhref(?:=|\\?":)\\?["'](/[^"'`\\\s<>]*)""")
+# Whole links only: an attribute of the HTML, or a prop of the decoded flight data.
+_HREF_ATTRIBUTE = re.compile(r"""\bhref=(["'])(/[^"'`\\\s<>]*)\1""")
+_HREF_PROP = re.compile(r'"href":"(/[^"\'`\\\s<>]*)"')
 _PLACE_ROOTS = ("ceny-ofertowe", "ceny-transakcyjne", "statystyki")
 """First segments whose next segment is a place: ``/statystyki/{place}/…``."""
 _COLLECTIONS = ("adresy", "deweloperzy", "domy", "inwestycje", "mieszkania")
@@ -50,8 +53,17 @@ def page_route(chunk: str) -> "str | None":
 
 
 def link_patterns(html: str) -> "set[str]":
-    """The kinds of pages a page links to, with ``*`` for places, entities and numbers."""
-    found = (link_pattern(href) for href in _HREF.findall(html))
+    """The kinds of pages a page links to, with ``*`` for places, entities and numbers.
+
+    The flight data is decoded first: its ``push`` chunks end anywhere, also in the middle
+    of a link, which would otherwise look like a new kind of page.
+    """
+    try:
+        flight = flight_from_html(html)
+    except ValueError:  # a push chunk that is not a JSON string
+        flight = ""
+    hrefs = [href for _, href in _HREF_ATTRIBUTE.findall(html)] + _HREF_PROP.findall(flight)
+    found = (link_pattern(href) for href in hrefs)
     return {pattern for pattern in found if pattern is not None}
 
 

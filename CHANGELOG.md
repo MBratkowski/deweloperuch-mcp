@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
-- Maintenance, not part of the package: the workflow `service-scan.yml` looks for new functionality on the service twice a week and opens an issue when it finds a new kind of page, link, `/api` path or server action (D7). `recon/scan_bundles.py` reads all lazy chunks of the 2.0 build again (T62), compares names that do not change with every build, and also lists page routes and kinds of links.
+- Maintenance, not part of the package: the workflow `service-scan.yml` looks for new functionality on the service twice a week and opens an issue when it finds a new kind of page, link, `/api` path or server action (D7). `recon/scan_bundles.py` reads all lazy chunks of the 2.0 build again (T62), compares names that do not change with every build, and also lists page routes and kinds of links (also links that the page data splits in two).
 - Maintenance, not part of the package: when the daily check of every tool (`live.yml`) fails, the workflow opens a GitHub issue and, when a tool does not work, starts Claude, which looks for the cause and opens a pull request. The issue closes itself after the next green run.
 
 ## [0.3.0] - 2026-12-26
