@@ -577,3 +577,13 @@ captured,path,title,count,uniques
 2026-12-14,/MBratkowski/deweloperuch-mcp/blob/main/docs/mcp/tools/search_investments.md,/blob/main/docs/mcp/tools/search_investments.md,1,1
 2026-12-14,/MBratkowski/deweloperuch-mcp/fork,/fork,1,1
 2026-12-14,/MBratkowski/deweloperuch-mcp/tree/main/.github/workflows,/tree/main/.github/workflows,2,1
+2026-12-26,/MBratkowski/deweloperuch-mcp,Overview,22,15
+2026-12-26,/MBratkowski/deweloperuch-mcp/blob/a5dab75664a0fb7f7596a179321f6b8d39b12a39/docs/configuration.md,/blob/a5dab75664a0fb7f7596a179321f6b8d39b12a39/docs/configuration.md,2,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/blob/a5dab75664a0fb7f7596a179321f6b8d39b12a39/docs/mcp/tools/search_developers.md,/blob/a5dab75664a0fb7f7596a179321f6b8d39b12a39/docs/mcp/tools/search_developers.md,2,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/blob/main/src/deweloperuch_mcp/consumers/mcp/presenters/get_government_statistics_mcp_presenter.py,/blob/main/src/deweloperuch_mcp/consumers/mcp/presenters/get_government_statistics_mcp_presenter.py,2,1
+2026-12-26,/MBratkowski/deweloperuch-mcp/blob/main/src/deweloperuch_mcp/mcp_server.py,/blob/main/src/deweloperuch_mcp/mcp_server.py,2,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/commits,/commits,3,1
+2026-12-26,/MBratkowski/deweloperuch-mcp/releases/tag/v0.2.0,/releases/tag/v0.2.0,2,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/tree/main/src/deweloperuch_mcp,/tree/main/src/deweloperuch_mcp,2,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/tree/main/src/deweloperuch_mcp/consumers/mcp,/tree/main/src/deweloperuch_mcp/consumers/mcp,3,2
+2026-12-26,/MBratkowski/deweloperuch-mcp/tree/main/src/deweloperuch_mcp/consumers/mcp/prompts,/tree/main/src/deweloperuch_mcp/consumers/mcp/prompts,2,2
