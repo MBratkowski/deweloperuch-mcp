@@ -40,6 +40,7 @@ from deweloperuch_mcp.api.adapters.short_term_rentals_api import ShortTermRental
 from deweloperuch_mcp.api.adapters.transaction_ranking_api import TransactionRankingApi
 from deweloperuch_mcp.api.adapters.transaction_statistics_api import TransactionStatisticsApi
 from deweloperuch_mcp.api.adapters.valuation_api import ValuationApi
+from deweloperuch_mcp.api.http.shared_use import MAX_WAITING, SharedUse
 from deweloperuch_mcp.api.http.stop_record import LimiterStopRecord
 from deweloperuch_mcp.api.http.transport import HttpClient
 from deweloperuch_mcp.api.links import ServicePageLinks
@@ -92,7 +93,8 @@ class Session:
 
     ``limiter`` defaults to the lock shared with ``recon/``; ``max_wait`` is the longest
     pause before ``LimiterWaitError``; ``clock`` gives today's date (price flags), by
-    default in UTC. Close it at the end (``close()`` or ``with``).
+    default in UTC. ``shared``: the session of a server for many people (D23). Close it at
+    the end (``close()`` or ``with``).
     """
 
     def __init__(
@@ -101,8 +103,11 @@ class Session:
         limiter: RequestLimiter | None = None,
         max_wait: float = DEFAULT_MAX_WAIT,
         clock: Clock | None = None,
+        shared: bool = False,
     ) -> None:
-        self._http = HttpClient(limiter=limiter, max_wait=max_wait)
+        self._http = HttpClient(
+            limiter=limiter, max_wait=max_wait, shared=SharedUse() if shared else None
+        )
         links = ServicePageLinks()
         offers = OffersApi(self._http)
         investments = InvestmentsApi(self._http)
@@ -148,6 +153,15 @@ class Session:
     def closed(self) -> bool:
         return self._http.closed
 
+    def stop_reason(self) -> str | None:
+        """Why nothing is sent to the service now (STOP), in a few words; ``None`` without one."""
+        return self._http.stop_reason()
+
+
+SHARED_WORKERS = MAX_WAITING + 10
+"""Worker threads of a shared server: more than may wait for the service, so that the queue
+is bounded by ``MAX_WAITING`` and the cache answers while it is full."""
+
 
 _sessions: Callable[[], Session] | None = None
 
@@ -156,6 +170,12 @@ def new_session() -> Session:
     """A session for one CLI run or the MCP server's lifetime: ``Session()``, unless
     ``sessions_from`` says otherwise (tests: a limiter without the pause)."""
     return Session() if _sessions is None else _sessions()
+
+
+def new_shared_session() -> Session:
+    """The session of a server for many people (D23): ``Session(shared=True)``, unless
+    ``sessions_from`` says otherwise."""
+    return Session(shared=True) if _sessions is None else _sessions()
 
 
 @contextmanager
