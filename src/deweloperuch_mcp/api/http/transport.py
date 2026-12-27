@@ -811,12 +811,12 @@ def _media_type(reply: Reply) -> str:
 def _ttl(headers: httpx.Headers, path: str, longest: float = DEFAULT_TTL) -> float:
     """Seconds the cache may serve a reply of ``path`` (without query).
 
-    Freshness is ``s-maxage`` (Cloudflare's), else ``max-age``, else ``DEFAULT_TTL``;
-    what is left is that minus ``Age``, how long the reply already sat in Cloudflare's
-    cache, at most ``longest``: ``DEFAULT_TTL`` (D2), more on a shared server (D23).
-    Nothing left (``Age`` at or above the freshness): ``DEFAULT_TTL`` (D2,
-    clarification of 2026-10-13: Cloudflare serves such a copy, e.g. the GUS page ``polska`` with ``age: 69574`` at ``max-age=28800``
-    [P 2026-10-13], and a repeat within 5 minutes would get it again).
+    Freshness is ``s-maxage`` (Cloudflare's), else ``max-age``, else ``DEFAULT_TTL``; what is left
+    is that minus ``Age``, how long the reply already sat in Cloudflare's cache, at most
+    ``longest``: ``DEFAULT_TTL`` (D2), more on a shared server (D23). Nothing left (``Age`` at or
+    above the freshness): ``DEFAULT_TTL`` (D2, clarification of 2026-10-13: Cloudflare serves such
+    a copy, e.g. the GUS page ``polska`` with ``age: 69574`` at ``max-age=28800`` [P 2026-10-13],
+    and a repeat within 5 minutes would get it again).
 
     The dictionary and index routes (``allowlist.LONG_CACHE_PATHS``, D19) are capped at
     ``LONG_TTL_MAX`` instead, so they are not refetched sooner than the service's shared
