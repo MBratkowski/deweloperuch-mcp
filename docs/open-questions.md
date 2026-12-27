@@ -10,7 +10,7 @@ Priority: **P1** blocks a core capability, **P2** needed for a complete v1, **P3
 |---|---|---|
 | U1 | ~~Policy on `robots.txt: Disallow: /api/`~~: **resolved 2026-10-14** — the service authors agreed to the project's use of the service, with no conditions. The client keeps its polite rules (read-only, at most 1 request per second, cache, STOP) and identifies itself honestly (`deweloperuch-mcp/<version> (+repository URL)`); see [decisions.md](decisions.md) D9 and D18 | — |
 | U2 | ~~Technology stack~~: **resolved 2026-10-09: Python** (decisions.md D8) | Repo foundation |
-| U3 | ~~MCP operating mode~~: **resolved 2026-10-10: stdio only** (decisions.md D11) | Affects caching and rate limiting (shared vs per-user) |
+| U3 | ~~MCP operating mode~~: **resolved 2026-10-10: stdio only** (decisions.md D11); since 2026-12-27 also HTTP (D22) | Affects caching and rate limiting (shared vs per-user) |
 
 ## Technical
 

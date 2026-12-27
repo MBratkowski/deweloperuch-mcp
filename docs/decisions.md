@@ -78,7 +78,7 @@ Rationale: the domain is mostly normalisation and aggregation of inconsistent ba
 
 **Context.** Result size for the model is the main MCP constraint.
 **Decision.**
-- **MCP transport:** stdio only. Tools carry `readOnlyHint` and `openWorldHint`. Errors come back as an `isError` result with a Polish message. Unknown arguments are rejected with a message that lists the allowed ones.
+- **MCP transport:** stdio only (since D22 also HTTP, on request). Tools carry `readOnlyHint` and `openWorldHint`. Errors come back as an `isError` result with a Polish message. Unknown arguments are rejected with a message that lists the allowed ones.
 - **MCP representation:** separate from the models; items are compact and `null` fields are omitted, except `total` (D4), which is always present. Page sizes and limits are bounded per tool and documented in each tool's schema.
 - **CLI:** `--json` gives the full result; text output is for people. Exit codes: 0 OK, 1 other error, 2 invalid input, 3 STOP, 4 service error, 5 limiter, 6 unexpected response, 7 not found.
 - **MCP input:** integers are also accepted as text made of digits only; `true`/`false` in numeric fields are rejected; `""` and `null` mean "not given" or the default; choices are trimmed.
@@ -194,6 +194,18 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - After each deploy of the service: a drift scan and the live e2e suite (D7, D9).
 - The project asks the service authors for stable routes for the most used data.
 - Rejected: retiring every tool without a stable route (it would cut the server down to a few search and statistics tools); following redirects.
+
+## D22. HTTP as a second transport (accepted 2026-12-27)
+
+**Context.** Claude on the web and on the phone reaches only MCP servers on the internet, and Anthropic does not host them. The user decided (2026-12-27) to run a shared server if the authors of deweloperuch.pl agree to it; their consent of 2026-10-14 (D9) was given for a program on the users' own computers.
+**Decision.**
+- `deweloperuch-mcp --http` serves the same tools over Streamable HTTP; stdio stays the default. The transport adds no dependency: the SDK brings the web server.
+- Stateless, with JSON answers: no tool needs an MCP session, and a restart does not disconnect clients.
+- One `Session` for all clients, so the limiter, the cache and the STOP of D2 hold for the whole server. It must run as one process: copies on several machines would each have a limit of their own.
+- It listens on `127.0.0.1` unless told otherwise and answers only the hosts it is given (`--allowed-host`).
+- No sign-in: the data is public.
+
+**Before it is opened to other people:** the consent of the service's authors for a shared server; a STOP after a 429 that ends by itself, and an alert about any STOP; a limit of the queue and of requests per day; a User-Agent of its own; a longer cache.
 
 ---
 

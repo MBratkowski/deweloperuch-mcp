@@ -111,10 +111,83 @@ def test_main_help_works_offline(capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_main_rejects_unknown_arguments(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
-        mcp_server.main(["--port", "8000"])
+        mcp_server.main(["--transport", "sse"])
 
     assert exit_info.value.code == 2
-    assert "--port" in capsys.readouterr().err
+    assert "--transport" in capsys.readouterr().err
+
+
+@pytest.fixture
+def http_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
+    """The transport and the options of each ``MCPServer.run``, which starts nothing."""
+    runs: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(
+        MCPServer,
+        "run",
+        lambda self, transport="stdio", **options: runs.append((transport, options)),
+    )
+    return runs
+
+
+def test_main_http_listens_only_on_this_computer_by_default(
+    http_runs: list[tuple[str, dict[str, Any]]],
+) -> None:
+    mcp_server.main(["--http"])
+
+    [(transport, options)] = http_runs
+    security = options.pop("transport_security")
+    assert transport == "streamable-http"
+    assert options == {
+        "host": "127.0.0.1",
+        "port": 8000,
+        "stateless_http": True,
+        "json_response": True,
+    }
+    assert security == mcp_server.http_security([])
+
+
+def test_main_http_takes_an_address_and_public_hosts(
+    http_runs: list[tuple[str, dict[str, Any]]],
+) -> None:
+    mcp_server.main(
+        ["--http", "--host", "0.0.0.0", "--port", "8080"]
+        + ["--allowed-host", "mcp.example.pl", "--allowed-host", "mcp.example.com"]
+    )
+
+    [(_, options)] = http_runs
+    assert (options["host"], options["port"]) == ("0.0.0.0", 8080)
+    assert options["transport_security"] == mcp_server.http_security(
+        ["mcp.example.pl", "mcp.example.com"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("argv", "named"),
+    [
+        (["--port", "8080"], "--http"),
+        (["--host", "0.0.0.0"], "--http"),
+        (["--allowed-host", "mcp.example.pl"], "--http"),
+        (["--http", "--port", "0"], "--port"),
+        (["--http", "--port", "65536"], "--port"),
+        (["--http", "--port", "http"], "--port"),
+        (["--http", "--allowed-host", "https://mcp.example.pl"], "--allowed-host"),
+        (["--http", "--allowed-host", "mcp.example.pl/mcp"], "--allowed-host"),
+        (["--http", "--allowed-host", "*"], "--allowed-host"),
+        (["--http", "--allowed-host", ""], "--allowed-host"),
+    ],
+)
+def test_main_refuses_http_options_that_cannot_work(
+    argv: list[str],
+    named: str,
+    http_runs: list[tuple[str, dict[str, Any]]],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        mcp_server.main(argv)
+
+    assert exit_info.value.code == 2
+    assert named in capsys.readouterr().err
+    assert http_runs == []
 
 
 def test_the_guard_of_the_subprocess_blocks_the_network(tmp_path: Path) -> None:
