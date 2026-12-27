@@ -48,10 +48,10 @@ Never rename or delete a file that README.md links by an absolute URL (today `as
 
 To release:
 
-1. Bump the version in `pyproject.toml`, `packaging/mcpb/manifest.json` and `packaging/registry/server.json` (all must match; `server.json` has two `version` fields) and move the `## [Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under the new version. Copy `packaging/announcements/0.1.3.json` to `<version>.json` in the same directory; update its version, date and short Polish announcement copy (one to three highlights).
+1. Bump the version in `pyproject.toml`, `packaging/mcpb/manifest.json` and `packaging/registry/server.json` (all must match; `server.json` has two `version` fields) and in the README's `uvx --from git+…@v<version>` example (a test compares them); then move the `## [Unreleased]` entries of [CHANGELOG.md](CHANGELOG.md) under the new version. Copy `packaging/announcements/0.1.3.json` to `<version>.json` in the same directory; update its version, date and short Polish announcement copy (one to three highlights).
 2. Run `make package` and `make smoke`.
 3. Push a tag `v*` (for example `v0.1.1`). The release workflow builds the wheel, sdist, `.mcpb` and a `server.json` with the bundle's sha256; then two separate jobs create the GitHub Release with the artifacts and publish the package to PyPI (trusted publishing, environment `pypi`). After the GitHub Release is created, a separate job renders the Polish announcement and attaches `deweloperuch-mcp-<version>-changelog.png` to it.
-4. Publish to the official MCP Registry (`io.github.MBratkowski/deweloperuch-mcp`) with `mcp-publisher`, using the `server.json` downloaded from the release:
+4. Check the job `mcp-registry` of the same run. Once the GitHub Release and PyPI have the new version, it publishes `server.json` to the official MCP Registry (`io.github.MBratkowski/deweloperuch-mcp`), where MCP clients look for the newest version. It signs in with the workflow's OIDC token, so there is no secret. When it fails, rerun only the failed jobs. To publish by hand, download `server.json` from the release and, in its directory, run:
 
 ```
 mcp-publisher login github

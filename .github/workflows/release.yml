@@ -1,9 +1,9 @@
 # On a version tag (v0.1.1, ...): builds the wheel, the sdist and the Claude Desktop
 # extension (.mcpb), starts them over stdio (no tool call, no request to the service),
 # attaches them and server.json for the MCP Registry (with the .mcpb's SHA-256) to a
-# GitHub Release and uploads the wheel and the sdist to PyPI. Bump the version in
-# pyproject.toml, packaging/mcpb/manifest.json and packaging/registry/server.json before
-# tagging; the tag must match it.
+# GitHub Release, uploads the wheel and the sdist to PyPI and publishes server.json to the
+# MCP Registry. Bump the version in pyproject.toml, packaging/mcpb/manifest.json and
+# packaging/registry/server.json before tagging; the tag must match it.
 name: release
 
 on:
@@ -94,6 +94,43 @@ jobs:
           name: python-packages
           path: dist
       - uses: pypa/gh-action-pypi-publish@v1.14.2
+
+  # The registry is where MCP clients look for the newest version, and it checks the
+  # packages server.json names, so both must be out first. No secret: the registry accepts
+  # this repository's OIDC token for the namespace io.github.MBratkowski. When only this
+  # job fails, rerun it alone (Actions tab, "Re-run failed jobs").
+  mcp-registry:
+    name: Publish to the MCP Registry
+    needs: [github-release, pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: extension
+          path: dist
+      - name: Install mcp-publisher
+        run: .github/scripts/install_mcp_publisher.sh "$RUNNER_TEMP/bin"
+      - name: Publish server.json
+        working-directory: dist
+        run: |
+          # PyPI may show a new release a little later than it accepts it. The login is
+          # repeated because its token is short-lived.
+          for pause in 30 60 120 0; do
+            if "$RUNNER_TEMP/bin/mcp-publisher" login github-oidc \
+              && "$RUNNER_TEMP/bin/mcp-publisher" publish; then
+              exit 0
+            fi
+            sleep "$pause"
+          done
+          echo "The MCP Registry did not accept $GITHUB_REF_NAME" >&2
+          exit 1
 
   release-graphic:
     name: Render and attach the Polish release graphic
