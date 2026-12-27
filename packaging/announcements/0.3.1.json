@@ -1,0 +1,17 @@
+{
+  "version": "0.3.1",
+  "date": "2026-12-27",
+  "headline": "Bezpieczniejsze biblioteki.",
+  "changes": [
+    {
+      "type": "fixed",
+      "title": "Luki w bibliotekach",
+      "description": "Rozszerzenie instaluje poprawione wersje."
+    },
+    {
+      "type": "changed",
+      "title": "Stabilniejsza instalacja",
+      "description": "Bez nieprzetestowanych głównych wersji."
+    }
+  ]
+}
