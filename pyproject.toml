@@ -30,10 +30,10 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "httpx>=0.28.1",
-    "mcp>=2.3.0",
-    "pydantic>=2.14.0",
-    "typer>=0.27.3",
+    "httpx>=0.28.1,<1",
+    "mcp>=2.3.0,<3",
+    "pydantic>=2.14.0,<3",
+    "typer>=0.27.3,<1",
 ]
 
 [project.urls]

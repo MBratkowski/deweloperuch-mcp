@@ -1,0 +1,65 @@
+# Once a week, two questions CI does not ask, because it installs the versions of uv.lock:
+#
+# - `newest`: do the tools work with the newest versions pyproject.toml allows? `uvx` and
+#   `pip` install those, not the ones in uv.lock. The tests that compare recorded texts of
+#   the libraries (CLI help and usage, the snapshot of the tools' schemas) are left out:
+#   they change with a release of typer or the MCP SDK without anything being broken.
+# - `audit`: does uv.lock, which the Claude Desktop extension (.mcpb) installs from, hold a
+#   version with a known vulnerability? To fix one:
+#   `uv lock --upgrade-package <name>`, and a release to reach the extension's users.
+#
+# Nothing here sends a request to deweloperuch.pl. Scheduled workflows run only from the
+# default branch (main); run it by hand with workflow_dispatch (Actions tab).
+name: dependencies
+
+on:
+  schedule:
+    - cron: "23 6 * * 1" # Monday, 06:23 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/dependencies.yml
+      - pyproject.toml
+      - uv.lock
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependencies-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  newest:
+    name: Tools with the newest allowed versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEWELOPERUCH_LIVE: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+      - run: uv sync --upgrade
+      - name: Versions under test
+        run: uv pip list
+      - name: Offline tests of the tools
+        run: |
+          uv run --no-sync pytest -q tests/unit tests/contract tests/integration \
+            tests/characterization/mcp \
+            --deselect tests/unit/consumers/mcp/test_server.py::test_the_listing_matches_the_snapshot
+      - name: Offline MCP startup
+        run: uv run --no-sync python packaging/smoke.py -- uv run --no-sync deweloperuch-mcp
+
+  audit:
+    name: Known vulnerabilities in uv.lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.0
+      - name: Check every locked version
+        run: |
+          uv export --locked --all-groups --no-emit-project --format requirements-txt \
+            --output-file "$RUNNER_TEMP/requirements.txt" --quiet
+          uvx pip-audit@2.10.1 --requirement "$RUNNER_TEMP/requirements.txt" \
+            --require-hashes --disable-pip

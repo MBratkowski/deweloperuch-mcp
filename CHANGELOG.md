@@ -9,6 +9,12 @@ All notable changes to this project are documented here. The format follows [Kee
 - Maintenance, not part of the package: the workflow `service-scan.yml` looks for new functionality on the service twice a week and opens an issue when it finds a new kind of page, link, `/api` path or server action (D7). `recon/scan_bundles.py` reads all lazy chunks of the 2.0 build again (T62), compares names that do not change with every build, and also lists page routes and kinds of links (also links that the page data splits in two).
 - Maintenance, not part of the package: when the daily check of every tool (`live.yml`) fails, the workflow opens a GitHub issue and, when a tool does not work, starts Claude, which looks for the cause and opens a pull request. The issue closes itself after the next green run.
 
+### Changed
+- The dependencies have upper bounds (`mcp<3`, `pydantic<3`, `httpx<1`, `typer<1`), so `uvx` and `pip` do not install a new major version that was never tested. A weekly workflow, `dependencies.yml`, runs the tools' tests with the newest allowed versions and looks for known vulnerabilities in `uv.lock`.
+
+### Security
+- The Claude Desktop extension installs `certifi` 2026.11.20 (GHSA-6q48-6c7w-9gw2) and `opentelemetry-api` 1.46.2 (GHSA-mf5v-w3w3-f6cg).
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
