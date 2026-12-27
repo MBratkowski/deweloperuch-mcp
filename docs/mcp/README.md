@@ -2,7 +2,7 @@
 
 An MCP server (SDK `mcp`, `MCPServer`) with data on developers' asking prices for apartments (primary market) from deweloperuch.pl. Read-only. `serverInfo.name` is `deweloperuch`, `version` is the package version.
 
-**Transport: stdio only.** The server has no options other than `-h/--help`; an MCP client starts it and talks to it over stdin/stdout. Everything else (logs) goes to stderr.
+**Transport: stdio by default.** Without options an MCP client starts the server and talks to it over stdin/stdout. Everything else (logs) goes to stderr. With `--http` it runs over HTTP instead, see [Running over HTTP](#running-over-http).
 
 Tool descriptions, schema field descriptions, `instructions` and error messages are product texts in Polish and are quoted verbatim in this documentation, with short English summaries.
 
@@ -82,6 +82,25 @@ Or without `uv` at run time, by full path:
 ```
 
 The server reads no environment variables of its own. The limiter lock and the STOP record: `XDG_CACHE_HOME` ([configuration](../configuration.md)).
+
+## Running over HTTP
+
+```
+deweloperuch-mcp --http                                  # http://127.0.0.1:8000/mcp, this computer only
+deweloperuch-mcp --http --host 0.0.0.0 --port 8080 --allowed-host mcp.example.pl
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--http` | off | Streamable HTTP at `/mcp` instead of stdio. The options below need it. |
+| `--host` | `127.0.0.1` | The address to listen on. |
+| `--port` | `8000` | 1–65535. |
+| `--allowed-host` | none | A public domain of the server, without `https://` or a path; repeatable. Requests for any other host get 421, and those of a web page from another origin 403. The names of this computer (`127.0.0.1`, `localhost`, `[::1]`) are always allowed. |
+
+- The server speaks plain HTTP; the hosting or a reverse proxy adds HTTPS.
+- Every request stands alone: there is no MCP session, so a restart does not disconnect clients. All clients share one connection to the service, with its cache, its limit of one request per second and its STOP.
+- There is no sign-in: anyone who can reach the address can use the tools.
+- **Not ready for public use yet** ([D22](../decisions.md)): one STOP halts the server for everyone until a person restarts it, and the queue of waiting calls has no limit.
 
 ## Argument rules
 

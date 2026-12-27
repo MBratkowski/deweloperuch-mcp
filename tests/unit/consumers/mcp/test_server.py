@@ -16,6 +16,7 @@ import respx
 from mcp import Client
 from mcp.server.mcpserver import MCPServer
 from mcp.types import CallToolResult
+from mcp.types.version import LATEST_HANDSHAKE_VERSION
 
 from deweloperuch_mcp import bootstrap
 from deweloperuch_mcp.consumers.mcp import server as mcp_server
@@ -535,6 +536,78 @@ def test_the_default_server_opens_one_services_session(
     assert len(opened) == 1
     assert opened[0].closed
     assert service.calls.call_count == 0
+
+
+def over_http(
+    server: MCPServer[bootstrap.Session], *requests: tuple[str, dict[str, Any], dict[str, str]]
+) -> list[httpx.Response]:
+    """The answers of the server as ``main --http --allowed-host mcp.example.pl`` runs it,
+    without a socket. Each request (method, params, headers) stands alone, as after a restart
+    of the server: no ``initialize`` before it and no session id."""
+
+    async def exchange() -> list[httpx.Response]:
+        app = server.streamable_http_app(
+            stateless_http=True,
+            json_response=True,
+            transport_security=mcp_server.http_security(["mcp.example.pl"]),
+        )
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="https://mcp.example.pl"
+            ) as client,
+        ):
+            return [
+                await client.post(
+                    "/mcp",
+                    json={"jsonrpc": "2.0", "id": 1, "method": method, "params": params},
+                    headers={
+                        "Accept": "application/json, text/event-stream",
+                        "MCP-Protocol-Version": LATEST_HANDSHAKE_VERSION,
+                        **headers,
+                    },
+                )
+                for method, params, headers in requests
+            ]
+
+    return anyio.run(exchange)
+
+
+def test_over_http_all_clients_share_one_session_and_its_cache(
+    server: MCPServer[bootstrap.Session], sessions: Sessions, service: respx.MockRouter
+) -> None:
+    location_routes(service)
+    arguments = {"name": "search_locations", "arguments": {"query": "krak"}}
+    search: tuple[str, dict[str, Any], dict[str, str]] = ("tools/call", arguments, {})
+
+    listed, first, second = over_http(server, ("tools/list", {}, {}), search, search)
+
+    assert [tool["name"] for tool in listed.json()["result"]["tools"]] == list(TOOLS)
+    assert first.json()["result"]["structuredContent"]["items"]
+    assert first.json() == second.json()
+    assert service.calls.call_count == 2  # one search; the second answer is from the cache
+    assert len(sessions.opened) == 1
+    assert sessions.opened[0].closed
+
+
+@pytest.mark.parametrize(
+    ("headers", "status"),
+    [
+        ({"Host": "mcp.example.pl"}, 200),
+        ({"Host": "127.0.0.1:8000"}, 200),
+        ({"Host": "localhost:8000"}, 200),
+        ({"Host": "[::1]:8000"}, 200),
+        ({"Host": "evil.example"}, 421),
+        ({"Origin": "https://mcp.example.pl"}, 200),
+        ({"Origin": "https://evil.example"}, 403),
+    ],
+)
+def test_over_http_only_allowed_hosts_and_origins_are_answered(
+    server: MCPServer[bootstrap.Session], headers: dict[str, str], status: int
+) -> None:
+    [answer] = over_http(server, ("tools/list", {}, headers))
+
+    assert answer.status_code == status
 
 
 def test_parallel_calls_run_in_worker_threads(

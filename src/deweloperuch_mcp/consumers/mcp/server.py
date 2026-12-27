@@ -1,7 +1,9 @@
-"""``deweloperuch-mcp``: the MCP server over the use cases (D13), stdio only (U3).
+"""``deweloperuch-mcp``: the MCP server over the use cases (D13), over stdio or HTTP (D22).
 
-An MCP client starts the server and talks to it over stdin/stdout; it has no options
-besides ``--help``. Fourteen read-only tools (``TOOLS``): ``search_locations``,
+By default an MCP client starts the server and talks to it over stdin/stdout. With
+``--http`` it listens for clients on an address (Streamable HTTP, ``/mcp``): every request
+stands alone (no MCP session), and only the hosts of ``http_security`` are answered.
+Fourteen read-only tools (``TOOLS``): ``search_locations``,
 ``search_offers``, ``get_offer``, ``search_investments``, ``get_investment``,
 ``search_developers``, ``get_developer``, ``get_market_statistics``,
 ``get_transaction_statistics``, ``rank_locations``, ``get_building``,
@@ -27,7 +29,8 @@ message that names the tools to use, and calls none itself.
 - ``DeweloperuchError`` -> an error result (``isError``) with its message, which says
   what to change or that the series stopped (STOP); its ``detail`` (paths, statuses,
   bodies) goes only to the server log. Anything else -> a generic message; the
-  traceback goes to the log. The log is stderr: stdout is the protocol.
+  traceback goes to the log. The log is stderr: stdout is the protocol (over HTTP it
+  carries only the web server's access log).
 - Arguments off the input schema -> an error result in Polish: each field, what its
   schema allows (range, values, type) and what was given (``Server``, D12), instead of
   pydantic's English text. An argument the schema does not name -> an error result
@@ -43,6 +46,7 @@ tests/architecture/test_layering.py).
 
 import argparse
 import json
+import re
 from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from contextlib import asynccontextmanager
 from importlib import metadata
@@ -51,6 +55,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError, UnexpectedToolError
 from mcp.server.mcpserver.prompts import Prompt
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, InputRequiredResult
 from mcp.types import Tool as McpTool
 from pydantic import ValidationError
@@ -320,19 +325,90 @@ def build_server(
     return server
 
 
+# --- over HTTP (D22) -------------------------------------------------------------------------
+
+HTTP_HOST = "127.0.0.1"
+"""Where ``--http`` listens by default: this computer only."""
+HTTP_PORT = 8000
+MAX_PORT = 65_535
+
+_LOCAL_HOSTS = ("127.0.0.1", "localhost", "[::1]")
+_HOST_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::[0-9]{1,5})?")
+
+
+def http_security(public_hosts: Iterable[str]) -> TransportSecuritySettings:
+    """Which ``Host`` and ``Origin`` headers are answered over HTTP: this computer's names on
+    any port, and ``public_hosts`` (the server's own domains) over https.
+
+    Any other host is refused, so a web page cannot reach a local server through a name it
+    controls (DNS rebinding).
+    """
+    public = list(public_hosts)
+    local = [f"{host}{port}" for host in _LOCAL_HOSTS for port in ("", ":*")]
+    return TransportSecuritySettings(
+        allowed_hosts=[*local, *public],
+        allowed_origins=[
+            *(f"http://{host}" for host in local),
+            *(f"https://{host}" for host in public),
+        ],
+    )
+
+
+def _port(value: str) -> int:
+    if not value.isdecimal() or not 1 <= int(value) <= MAX_PORT:
+        raise argparse.ArgumentTypeError(f"podaj liczbę całkowitą z zakresu 1–{MAX_PORT}")
+    return int(value)
+
+
+def _host_name(value: str) -> str:
+    if _HOST_NAME.fullmatch(value) is None:
+        raise argparse.ArgumentTypeError(
+            "podaj samą domenę, bez https:// i bez ścieżki, np. mcp.example.pl"
+        )
+    return value.lower()
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Entry point of the ``deweloperuch-mcp`` script."""
     parser = argparse.ArgumentParser(
         prog="deweloperuch-mcp",
         description=(
             "Serwer MCP z danymi deweloperuch.pl (ceny ofertowe mieszkań, tylko odczyt). "
-            "Uruchamia go klient MCP; serwer rozmawia z nim przez stdin/stdout (stdio)."
+            "Uruchamia go klient MCP; serwer rozmawia z nim przez stdin/stdout (stdio). "
+            "Z opcją --http serwer czeka na klientów pod adresem http://HOST:PORT/mcp."
         ),
         add_help=False,
     )
     parser.add_argument("-h", "--help", action="help", help="pokaż tę pomoc i zakończ")
-    parser.parse_args(argv)
-    build_server().run("stdio")
+    parser.add_argument(
+        "--http", action="store_true", help="działaj przez HTTP zamiast stdin/stdout"
+    )
+    # No defaults here, so that an option given without --http can be refused.
+    parser.add_argument(
+        "--host", help=f"adres, na którym serwer nasłuchuje (domyślnie {HTTP_HOST})"
+    )
+    parser.add_argument("--port", type=_port, help=f"port (domyślnie {HTTP_PORT})")
+    parser.add_argument(
+        "--allowed-host",
+        action="append",
+        type=_host_name,
+        metavar="DOMENA",
+        help="publiczna domena serwera, np. mcp.example.pl; opcję można powtórzyć",
+    )
+    options = parser.parse_args(argv)
+    if not options.http:
+        if (options.host, options.port, options.allowed_host) != (None, None, None):
+            parser.error("--host, --port i --allowed-host działają tylko z --http")
+        build_server().run("stdio")
+        return
+    build_server().run(
+        "streamable-http",
+        host=options.host or HTTP_HOST,
+        port=options.port or HTTP_PORT,
+        stateless_http=True,
+        json_response=True,
+        transport_security=http_security(options.allowed_host or ()),
+    )
 
 
 def _version() -> str:
