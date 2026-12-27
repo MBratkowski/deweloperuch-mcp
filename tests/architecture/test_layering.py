@@ -24,7 +24,8 @@ the source (AST).
   - ``consumers.shared`` (what both present): ``usecases``, ``models``, itself, pydantic;
   - ``consumers.cli``: ``usecases``, ``models``, ``bootstrap``, ``consumers.shared``,
     itself, typer and pydantic; never ``consumers.mcp``;
-  - ``consumers.mcp``: the same with mcp instead of typer; never ``consumers.cli``;
+  - ``consumers.mcp``: the same with mcp (and starlette, which it brings, for a route
+    of the HTTP server, D23) instead of typer; never ``consumers.cli``;
 - the entry points of ``[project.scripts]`` (``cli``, ``mcp_server``) are shims: only
   the consumers; the ``errors`` module re-exports the models' errors and the consumers'
   ``printable``.
@@ -87,7 +88,10 @@ CONSUMER_RULES: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {
         (USECASES, MODELS, BOOTSTRAP, PRESENTATION, CLI, TOOLING),
         frozenset({"typer", "pydantic"}),
     ),
-    MCP: ((USECASES, MODELS, BOOTSTRAP, PRESENTATION, MCP), frozenset({"mcp", "pydantic"})),
+    MCP: (
+        (USECASES, MODELS, BOOTSTRAP, PRESENTATION, MCP),
+        frozenset({"mcp", "pydantic", "starlette"}),
+    ),
     CONSUMERS: ((), frozenset()),
 }
 """Each consumer package: the package's modules and the third-party libraries it may

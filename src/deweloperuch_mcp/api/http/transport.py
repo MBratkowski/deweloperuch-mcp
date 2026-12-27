@@ -44,6 +44,11 @@ whole freshness when served past it (``_ttl``). Only after the caller's ``decode
 accepted them, so a body that does not match the contract (or says "not found") is never
 served again from the cache.
 
+A server for many people (``shared``, D23) differs in this: it has a User-Agent of its own,
+a longer cache, a bounded queue and a daily number of requests (``shared_use``), and after
+a 429 it goes on by itself when the pause has ended, unless the 429s repeat. Every other
+STOP lasts until the process ends there too.
+
 Synchronous on purpose: the MCP server (S1b) runs calls with ``asyncio.to_thread``, which
 keeps the limiter slot's enter and exit in one thread, as ``RequestLimiter.slot`` requires.
 """
@@ -58,7 +63,7 @@ import time
 import urllib.parse
 from collections import OrderedDict
 from collections.abc import Callable, Collection, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import TracebackType
 from typing import Self, TypeVar
 
@@ -71,6 +76,7 @@ from deweloperuch_mcp.allowlist import (
     match_long_cache,
     match_page,
 )
+from deweloperuch_mcp.api.http.shared_use import CACHE_TTL, SharedUse
 from deweloperuch_mcp.http_policy import (
     MAX_BODY_BYTES,
     PAUSE_AFTER_429,
@@ -81,7 +87,7 @@ from deweloperuch_mcp.http_policy import (
     stop_cause,
     stop_reason,
 )
-from deweloperuch_mcp.identity import BASE_URL, USER_AGENT
+from deweloperuch_mcp.identity import BASE_URL, SHARED_SERVER_USER_AGENT, USER_AGENT
 from deweloperuch_mcp.models.errors import (
     SERVICE_CHANGED,
     InvalidInputError,
@@ -114,10 +120,14 @@ _log = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class _Latched:
     """The first STOP of the process: its error and its reason in a few words
-    (``http_policy.stop_reason`` or the record's label), repeated by later calls."""
+    (``http_policy.stop_reason`` or the record's label), repeated by later calls.
+
+    ``ends``: when the pause of a 429 ends (wall clock), ``None`` for a STOP without an end.
+    Only a shared server goes on then (``HttpClient._stopped``)."""
 
     error: ServiceBlockedError
     reason: str
+    ends: float | None = None
 
 
 # The STOP latch of the process: the first STOP of any HttpClient. Read and set under the
@@ -131,11 +141,22 @@ def _stopped() -> _Latched | None:
         return _stop
 
 
-def _latch_stop(error: ServiceBlockedError, reason: str) -> None:
+def _latch_stop(error: ServiceBlockedError, reason: str, ends: float | None) -> None:
+    """The first STOP stays; a later one may only take its end away or move it further."""
     global _stop
     with _stop_lock:
         if _stop is None:
-            _stop = _Latched(error, reason)
+            _stop = _Latched(error, reason, ends)
+        elif _stop.ends is not None:
+            _stop = replace(_stop, ends=None if ends is None else max(_stop.ends, ends))
+
+
+def _release_stop(ended: _Latched) -> None:
+    """Forget ``ended``, unless another STOP has replaced it."""
+    global _stop
+    with _stop_lock:
+        if _stop is ended:
+            _stop = None
 
 
 STOP_SOURCE = "pakiet"
@@ -146,6 +167,8 @@ TIMEOUT = 30.0
 
 BODY_DEADLINE = 120.0
 """Seconds for reading a body; checked after each chunk."""
+
+RATE_LIMITED = 429
 
 NOT_FOUND = 404
 """The status of what the service does not know, with its own answer (``_says_unknown``),
@@ -247,8 +270,8 @@ class HttpClient:
     ``limiter`` defaults to ``RequestLimiter()`` (the lock shared with ``recon/``);
     ``max_wait`` is the longest pause it may impose before a call raises
     ``LimiterWaitError``. ``max_body_bytes`` may only be lowered. ``clock`` (wall clock,
-    for ``Retry-After`` dates) and ``monotonic`` (cache TTL, body deadline) are injectable
-    for tests.
+    for ``Retry-After`` dates and the end of a 429) and ``monotonic`` (cache TTL, body
+    deadline) are injectable for tests. ``shared``: this process serves many people (D23).
     """
 
     @staticmethod
@@ -285,6 +308,7 @@ class HttpClient:
         cache: ResponseCache | None = None,
         clock: Callable[[], float] = time.time,
         monotonic: Callable[[], float] = time.monotonic,
+        shared: SharedUse | None = None,
     ) -> None:
         if not 0 < max_body_bytes <= MAX_BODY_BYTES:
             raise ValueError(
@@ -297,8 +321,10 @@ class HttpClient:
         self._cache = cache if cache is not None else ResponseCache(clock=monotonic)
         self._clock = clock
         self._monotonic = monotonic
+        self._shared = shared
+        self._user_agent = USER_AGENT if shared is None else SHARED_SERVER_USER_AGENT
         self._http = httpx.Client(
-            headers={"User-Agent": USER_AGENT},
+            headers={"User-Agent": self._user_agent},
             follow_redirects=False,
             timeout=httpx.Timeout(TIMEOUT),
         )
@@ -320,6 +346,33 @@ class HttpClient:
     @property
     def closed(self) -> bool:
         return self._http.is_closed
+
+    def stop_reason(self) -> str | None:
+        """Why nothing is sent now (a STOP of this process or a recorded one), else ``None``."""
+        latched = self._stopped()
+        if latched is not None:
+            return latched.reason
+        status = self._limiter.stop_status()
+        if not status.active:
+            return None
+        return status.stop.label if isinstance(status.stop, StopRecord) else _UNREADABLE_REASON
+
+    def _stopped(self) -> _Latched | None:
+        """The STOP in force. On a shared server a 429 is over when its pause ends; the
+        limiter still refuses the slot while a record of any process is active."""
+        latched = _stopped()
+        if self._shared is None or latched is None or latched.ends is None:
+            return latched
+        if self._clock() < latched.ends:
+            return latched
+        _release_stop(latched)
+        return _stopped()
+
+    def _ends(self, status: int | str, seconds: float | None) -> float | None:
+        """When a STOP just received ends: only a 429, and only if the 429s of the day allow it."""
+        if self._shared is None or status != RATE_LIMITED or seconds is None:
+            return None
+        return self._clock() + seconds if self._shared.may_resume_after_429() else None
 
     def get(
         self,
@@ -355,15 +408,16 @@ class HttpClient:
                 "wysłane. Otwórz nową sesję (Session())."
             )
         sent = {name: value for name, value in headers.items() if name.lower() != "user-agent"}
-        sent["User-Agent"] = USER_AGENT
+        sent["User-Agent"] = self._user_agent
         key = "\n".join([target, *sorted(f"{k.lower()}: {v}" for k, v in sent.items())])
         cached = self._cache.get(key)
         if cached is not None:
             return decode(cached)
-        stopped = _stopped()
+        stopped = self._stopped()
         if stopped is not None:
             raise _still_stopped(stopped)
-        reply, ttl = self._fetch(target, sent, unknown)
+        with contextlib.nullcontext() if self._shared is None else self._shared.place():
+            reply, ttl = self._fetch(target, sent, unknown)
         value = decode(reply)
         self._cache.put(key, reply, ttl)
         return value
@@ -377,36 +431,53 @@ class HttpClient:
             with self._limiter.slot(max_wait=self._max_wait) as slot:
                 # Again in the slot: another thread may have hit a STOP while this one
                 # waited for its turn (it latches the STOP before releasing the slot).
-                stopped = _stopped()
+                stopped = self._stopped()
                 if stopped is not None:
                     raise _still_stopped(stopped)
-                response, body, problem, pause = self._exchange(slot, target, headers)
-                reply = Reply(response.status_code, response.headers, body)
-                try:
-                    _check(target, reply, problem, pause, unknown)
-                except ServiceBlockedError as err:
-                    # Both before the slot is released: the latch for the threads of this
-                    # process (see above), the record for every other process.
-                    why = stop_reason(reply.status, reply.headers, reply.body) or "STOP"
-                    _latch_stop(err, why)
-                    _record_stop(slot, reply, err)
-                    raise
-                return reply, _ttl(response.headers, target.split("?", 1)[0])
+                if self._shared is not None:
+                    self._shared.count_request()
+                return self._receive(slot, target, headers, unknown)
         except StoppedError as err:
             # A STOP recorded earlier, maybe by another process; this process's own STOP,
             # if it has one, says more (the first answer, its pause).
-            latched = _stopped()
+            latched = self._stopped()
             if latched is not None:
                 raise _still_stopped(latched) from err
-            blocked = _blocked_by_record(err)
-            stop = err.stop
-            label = stop.label if isinstance(stop, StopRecord) else _UNREADABLE_REASON
-            _latch_stop(blocked, label)
-            raise blocked from err
+            raise self._latch_recorded(err) from err
         except WaitTooLongError as err:
             raise LimiterWaitError(
                 f"{err} Zapytanie nie zostało wysłane.", wait_seconds=err.remaining
             ) from err
+
+    def _receive(
+        self, slot: Slot, target: str, headers: Mapping[str, str], unknown: Collection[int]
+    ) -> tuple[Reply, float]:
+        """Send the request in its slot: the reply and its TTL; a STOP is latched and recorded."""
+        response, body, problem, pause = self._exchange(slot, target, headers)
+        reply = Reply(response.status_code, response.headers, body)
+        try:
+            _check(target, reply, problem, pause, unknown)
+        except ServiceBlockedError as err:
+            # Both before the slot is released: the latch for the threads of this
+            # process (see above), the record for every other process.
+            # A 429 is latched already, with its end (_stop_early).
+            why = stop_reason(reply.status, reply.headers, reply.body) or "STOP"
+            cause = stop_cause(reply.status, reply.headers, reply.body)
+            if cause is None or cause[0] != RATE_LIMITED:
+                _latch_stop(err, why, None)
+            _record_stop(slot, reply, err)
+            raise
+        longest = DEFAULT_TTL if self._shared is None else CACHE_TTL
+        return reply, _ttl(response.headers, target.split("?", 1)[0], longest)
+
+    def _latch_recorded(self, err: StoppedError) -> ServiceBlockedError:
+        """Latch a STOP that a record holds; on a shared server a 429 with its end."""
+        blocked = _blocked_by_record(err)
+        stop = err.stop
+        label = stop.label if isinstance(stop, StopRecord) else _UNREADABLE_REASON
+        left = None if self._shared is None else err.seconds_left
+        _latch_stop(blocked, label, None if left is None else self._clock() + left)
+        return blocked
 
     def _exchange(
         self, slot: Slot, target: str, headers: Mapping[str, str]
@@ -414,7 +485,7 @@ class HttpClient:
         try:
             with self._http.stream("GET", BASE_URL + target, headers=headers) as response:
                 pause = self._pause(slot, response)
-                _stop_early(slot, target, response, pause)
+                self._stop_early(slot, target, response, pause)
                 body, problem = self._read_body(response)
         except httpx.HTTPError as err:
             raise ServiceError(
@@ -423,6 +494,27 @@ class HttpClient:
                 detail=f"{target}: {err!r}",
             ) from err
         return response, body, problem, pause
+
+    def _stop_early(
+        self, slot: Slot, target: str, response: httpx.Response, pause: float | None
+    ) -> None:
+        """Latch and record a STOP that the status and headers already show, before the body.
+
+        401, 403, 429 and ``cf-mitigated``: an interrupted read of the body (Ctrl+C, SIGTERM,
+        a timeout of the caller) must not lose them. A challenge seen only in the HTML comes
+        after the body (``_receive``); the record keeps whichever came first. A record that
+        cannot be written here is tried again after the body, which reports the failure.
+        """
+        why = stop_reason(response.status_code, response.headers, b"")
+        error = _stop_error(target, response.status_code, response.headers, b"", pause)
+        cause = stop_cause(response.status_code, response.headers, b"")
+        if why is None or error is None or cause is None:
+            return
+        # Known: a 403 whose HTML turns out to be a challenge keeps "HTTP 403" here, while the
+        # caller then gets "…, challenge Cloudflare"; both STOPs are permanent anyway.
+        _latch_stop(error, why, self._ends(cause[0], pause))
+        with contextlib.suppress(OSError, ValueError):
+            slot.stop(cause[0], cause[1], source=STOP_SOURCE)
 
     def _pause(self, slot: Slot, response: httpx.Response) -> float | None:
         """Record the pause the response asks for before anything else can fail."""
@@ -517,26 +609,6 @@ def _check_target(target: str) -> None:
                 f"{path} jest spoza allowlisty odczytu (docs/discovery/endpoints.md, pages-rsc.md)"
             ),
         )
-
-
-def _stop_early(slot: Slot, target: str, response: httpx.Response, pause: float | None) -> None:
-    """Latch and record a STOP that the status and headers already show, before the body.
-
-    401, 403, 429 and ``cf-mitigated``: an interrupted read of the body (Ctrl+C, SIGTERM,
-    a timeout of the caller) must not lose them. A challenge seen only in the HTML comes
-    after the body (``_fetch``); the record keeps whichever came first. A record that
-    cannot be written here is tried again after the body, which reports the failure.
-    """
-    why = stop_reason(response.status_code, response.headers, b"")
-    error = _stop_error(target, response.status_code, response.headers, b"", pause)
-    cause = stop_cause(response.status_code, response.headers, b"")
-    if why is None or error is None or cause is None:
-        return
-    # Known: a 403 whose HTML turns out to be a challenge keeps "HTTP 403" here, while the
-    # caller then gets "…, challenge Cloudflare"; both STOPs are permanent anyway.
-    _latch_stop(error, why)
-    with contextlib.suppress(OSError, ValueError):
-        slot.stop(cause[0], cause[1], source=STOP_SOURCE)
 
 
 def _record_stop(slot: Slot, reply: Reply, error: ServiceBlockedError) -> None:
@@ -736,14 +808,14 @@ def _media_type(reply: Reply) -> str:
     return content_type(reply.headers) or "bez Content-Type"
 
 
-def _ttl(headers: httpx.Headers, path: str) -> float:
+def _ttl(headers: httpx.Headers, path: str, longest: float = DEFAULT_TTL) -> float:
     """Seconds the cache may serve a reply of ``path`` (without query).
 
     Freshness is ``s-maxage`` (Cloudflare's), else ``max-age``, else ``DEFAULT_TTL``;
     what is left is that minus ``Age``, how long the reply already sat in Cloudflare's
-    cache, at most ``DEFAULT_TTL`` (D2). Nothing left (``Age`` at or above the
-    freshness): ``DEFAULT_TTL`` (D2, clarification of 2026-10-13: Cloudflare serves such a
-    copy, e.g. the GUS page ``polska`` with ``age: 69574`` at ``max-age=28800``
+    cache, at most ``longest``: ``DEFAULT_TTL`` (D2), more on a shared server (D23).
+    Nothing left (``Age`` at or above the freshness): ``DEFAULT_TTL`` (D2,
+    clarification of 2026-10-13: Cloudflare serves such a copy, e.g. the GUS page ``polska`` with ``age: 69574`` at ``max-age=28800``
     [P 2026-10-13], and a repeat within 5 minutes would get it again).
 
     The dictionary and index routes (``allowlist.LONG_CACHE_PATHS``, D19) are capped at
@@ -777,7 +849,7 @@ def _ttl(headers: httpx.Headers, path: str) -> float:
         elif age >= fresh:  # served past its freshness by Cloudflare
             ttl = min(LONG_TTL_MAX, fresh) if long_cache else DEFAULT_TTL  # D19, D2
         else:
-            ttl = min(LONG_TTL_MAX if long_cache else DEFAULT_TTL, fresh - age)
+            ttl = min(LONG_TTL_MAX if long_cache else longest, fresh - age)
     _log.debug("TTL cache %g s (Cache-Control: %r, Age: %r)", ttl, control, age_text)
     return ttl
 

@@ -100,7 +100,11 @@ deweloperuch-mcp --http --host 0.0.0.0 --port 8080 --allowed-host mcp.example.pl
 - The server speaks plain HTTP; the hosting or a reverse proxy adds HTTPS.
 - Every request stands alone: there is no MCP session, so a restart does not disconnect clients. All clients share one connection to the service, with its cache, its limit of one request per second and its STOP.
 - There is no sign-in: anyone who can reach the address can use the tools.
-- **Not ready for public use yet** ([D22](../decisions.md)): one STOP halts the server for everyone until a person restarts it, and the queue of waiting calls has no limit.
+- **It is a server for many people, with bounds of its own** ([D23](../decisions.md)): at most 30 requests in progress or waiting and 10,000 per UTC day, replies cached up to 1 hour, the User-Agent `deweloperuch-mcp-server/<version>`. Over a bound a tool answers `Serwer obsługuje teraz zbyt wiele zapytań naraz; …` (try in a few minutes) or `Serwer wykorzystał dzienny limit zapytań do deweloperuch.pl; …` (try tomorrow); nothing is sent.
+- **After a 429** requests go on by themselves when its pause ends; after the third 429 of a UTC day, and after a 401, a 403 or a challenge, a person has to look and restart the server.
+- **`GET /status`** answers `200 {"status": "ok"}`, or `503 {"status": "stopped", "reason": "…"}` during any STOP. Point an uptime monitor at it. Do not use it as the hosting's restart check: a restart forgets the STOP of the process.
+- **Keep `$XDG_CACHE_HOME/deweloperuch-mcp` on a persistent disk**, so a recorded STOP outlives a restart, and run one copy of the server only.
+- **Not open to the public yet** ([D22](../decisions.md)): it waits for the consent of the service's authors.
 
 ## Argument rules
 
@@ -140,7 +144,7 @@ Service errors (`Wyszukiwanie ofert w 'warszawa': …`, `Inwestycja 'smolna': �
 The model does not get this part. After STOP no tool sends requests (the server may still return responses that are still fresh in the cache):
 
 - A STOP written by any process (CLI, recon, another MCP server) halts this server while the record is active; a 429 expires after the pause, 401, 403 and a challenge are indefinite ([configuration](../configuration.md#stop-shared-lock-between-processes)).
-- A server that returned STOP once (its own or from another process's record) is **latched until restart**: it stays halted also after the record is cleared and after a 429 expires. Restart it after the cause is explained.
+- A server that returned STOP once (its own or from another process's record) is **latched until restart**: it stays halted also after the record is cleared and after a 429 expires (over HTTP a 429 ends by itself, [above](#running-over-http)). Restart it after the cause is explained.
 - You can check and clear the record only in the CLI: [`deweloperuch stop status`](../cli/commands/stop-status.md), [`deweloperuch stop clear`](../cli/commands/stop-clear.md). There is no MCP tool for clearing the lock.
 
 ## Result sizes

@@ -27,7 +27,7 @@ Short architecture decision records (ADRs), newest last. Status: **accepted**, *
 **A persistent STOP shared by all processes.**
 - After a 401, 403, 429 or a Cloudflare challenge, the process records a STOP in `stop.json` next to the limiter lock (`${XDG_CACHE_HOME:-~/.cache}/deweloperuch-mcp/`). While the record is active, no process (CLI, MCP server, `recon/probe.py`, `recon/scan_bundles.py`) sends requests.
 - A STOP after a 429 expires after the pause; 401, 403 and challenges last until a person lifts them with `deweloperuch stop clear`, after checking the cause. An unreadable record means an indefinite STOP (fail-closed). There is no MCP tool for lifting it.
-- A process that returned a STOP stays latched until restart, also the MCP server.
+- A process that returned a STOP stays latched until restart, also the MCP server (over HTTP a 429 ends by itself, D23).
 - Details: [configuration.md](configuration.md#stop-shared-lock-between-processes).
 
 ## D3. Domain naming independent of the backend (accepted)
@@ -205,7 +205,20 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - It listens on `127.0.0.1` unless told otherwise and answers only the hosts it is given (`--allowed-host`).
 - No sign-in: the data is public.
 
-**Before it is opened to other people:** the consent of the service's authors for a shared server; a STOP after a 429 that ends by itself, and an alert about any STOP; a limit of the queue and of requests per day; a User-Agent of its own; a longer cache.
+**Before it is opened to other people:** the consent of the service's authors for a shared server, and a log without what people ask about (it holds the paths of failed requests). The bounds of a shared server are in D23.
+
+## D23. The bounds of a shared server (accepted 2026-12-27)
+
+**Context.** D2 was written for a program on one person's computer. One server for many people (D22) concentrates everyone's questions on one address, a STOP there stops everyone, and the limiter alone would still let through 86,400 requests a day. The user asked for these protections while the authors decide; the numbers are ours and may change with their answer.
+**Decision.** With `--http`, and only then (`api/http/shared_use.py`):
+- **A 429 ends by itself** when its pause ends (at least 60 s, D2). The third 429 of a UTC day stops the server until a person restarts it. A 401, a 403 and a challenge still last until a person checks the cause.
+- **A STOP can be seen from outside:** `GET /status` answers 200, or 503 with the reason during any STOP. It is for a monitor that tells a person, not for the hosting's restart check: a restart forgets the latch of the process.
+- **A bounded queue:** at most 30 requests in progress or waiting; the next call gets a message to try again in a few minutes. The cache still answers.
+- **At most 10,000 requests per UTC day**, then a message to try again tomorrow.
+- **A longer cache:** replies are kept up to 1 hour instead of 5 minutes, but no longer than the freshness the service gives them (D2 says what happens without one).
+- **A User-Agent of its own:** `deweloperuch-mcp-server/<version> (+https://github.com/MBratkowski/deweloperuch-mcp)`, so the authors can tell the server from people's own programs and block it alone.
+
+**Consequences.** The counts live in the process: a restart begins them again. The STOP record is a file, so the hosting must keep the cache directory on a persistent disk; without one a restart would forget a 403. stdio and the CLI do not change.
 
 ---
 

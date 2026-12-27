@@ -2,7 +2,9 @@
 
 By default an MCP client starts the server and talks to it over stdin/stdout. With
 ``--http`` it listens for clients on an address (Streamable HTTP, ``/mcp``): every request
-stands alone (no MCP session), and only the hosts of ``http_security`` are answered.
+stands alone (no MCP session), and only the hosts of ``http_security`` are answered. It is
+then a server for many people, with the bounds of D23, and ``/status`` tells a monitor of a
+STOP.
 Fourteen read-only tools (``TOOLS``): ``search_locations``,
 ``search_offers``, ``get_offer``, ``search_investments``, ``get_investment``,
 ``search_developers``, ``get_developer``, ``get_market_statistics``,
@@ -45,9 +47,11 @@ tests/architecture/test_layering.py).
 """
 
 import argparse
+import asyncio
 import json
 import re
 from collections.abc import AsyncIterator, Callable, Iterable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from importlib import metadata
 from typing import Any
@@ -59,8 +63,10 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import CallToolResult, InputRequiredResult
 from mcp.types import Tool as McpTool
 from pydantic import ValidationError
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
 
-from deweloperuch_mcp.bootstrap import Session, new_session
+from deweloperuch_mcp.bootstrap import SHARED_WORKERS, Session, new_session, new_shared_session
 from deweloperuch_mcp.consumers.mcp.prompts.assess_offer_prompt import AssessOfferPrompt
 from deweloperuch_mcp.consumers.mcp.prompts.check_developer_prompt import CheckDeveloperPrompt
 from deweloperuch_mcp.consumers.mcp.prompts.compare_cities_prompt import CompareCitiesPrompt
@@ -162,6 +168,12 @@ PROMPTS: tuple[PromptBase, ...] = (
     CompareCitiesPrompt(),
 )
 """The prompts in the order ``prompts/list`` gives them."""
+
+
+STATUS_PATH = "/status"
+"""Over HTTP: 200 while the service may be asked, 503 with the reason during a STOP. For a
+monitor that tells a person, not for the hosting's restart check: a restart forgets the
+STOP of the process."""
 
 
 # --- the server ----------------------------------------------------------------------------
@@ -294,16 +306,25 @@ class Server(MCPServer[Session]):
 
 def build_server(
     open_session: Callable[[], Session] | None = None,
+    *,
+    workers: int | None = None,
 ) -> MCPServer[Session]:
     """The server with its tools (``TOOLS``) and prompts (``PROMPTS``); each run opens one
     session with ``open_session`` (default: ``bootstrap.new_session``, looked up when the
-    server starts)."""
+    server starts). ``workers``: the threads that run the tools (default: asyncio's)."""
+    running: list[Session] = []
 
     @asynccontextmanager
     async def lifespan(_: MCPServer[Session]) -> AsyncIterator[Session]:
         opener = new_session if open_session is None else open_session
+        if workers is not None:
+            asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(workers))
         with opener() as session:
-            yield session
+            running.append(session)
+            try:
+                yield session
+            finally:
+                running.remove(session)
 
     server = Server(
         name=SERVER_NAME, version=_version(), instructions=INSTRUCTIONS, lifespan=lifespan
@@ -322,6 +343,14 @@ def build_server(
                 prompt.render, name=prompt.name, title=prompt.title, description=prompt.description
             )
         )
+
+    async def status(_: Request) -> Response:
+        reasons = [reason for session in running if (reason := session.stop_reason())]
+        if reasons:
+            return JSONResponse({"status": "stopped", "reason": reasons[0]}, status_code=503)
+        return JSONResponse({"status": "ok"})
+
+    server.custom_route(STATUS_PATH, methods=["GET"])(status)
     return server
 
 
@@ -401,7 +430,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             parser.error("--host, --port i --allowed-host działają tylko z --http")
         build_server().run("stdio")
         return
-    build_server().run(
+    build_server(new_shared_session, workers=SHARED_WORKERS).run(
         "streamable-http",
         host=options.host or HTTP_HOST,
         port=options.port or HTTP_PORT,

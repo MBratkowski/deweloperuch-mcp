@@ -36,3 +36,7 @@ def installed_version() -> str:
 # repository as the contact, in the usual "product/version (+URL)" form (D2). Do not
 # define a User-Agent anywhere else; tests/architecture/test_identity.py guards that.
 USER_AGENT = f"{DISTRIBUTION}/{installed_version()} (+{REPOSITORY_URL})"
+
+SHARED_SERVER_USER_AGENT = f"{DISTRIBUTION}-server/{installed_version()} (+{REPOSITORY_URL})"
+"""The server that many people use over HTTP (D23): the service's authors can tell it from
+the programs on people's own computers, and block it alone."""

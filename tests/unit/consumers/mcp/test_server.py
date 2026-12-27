@@ -1,5 +1,6 @@
 """Tests of ``deweloperuch_mcp.consumers.mcp.server``."""
 
+import asyncio
 import json
 import logging
 import os
@@ -19,6 +20,7 @@ from mcp.types import CallToolResult
 from mcp.types.version import LATEST_HANDSHAKE_VERSION
 
 from deweloperuch_mcp import bootstrap
+from deweloperuch_mcp.api.http.shared_use import MAX_WAITING
 from deweloperuch_mcp.consumers.mcp import server as mcp_server
 from deweloperuch_mcp.errors import SERVICE_CHANGED
 from deweloperuch_mcp.usecases.get_government_statistics import GetGovernmentStatistics
@@ -608,6 +610,44 @@ def test_over_http_only_allowed_hosts_and_origins_are_answered(
     [answer] = over_http(server, ("tools/list", {}, headers))
 
     assert answer.status_code == status
+
+
+def test_over_http_the_status_tells_of_a_stop(sessions: Sessions, tmp_path: Path) -> None:
+    """A monitor gets 200, then 503 while a STOP of any process is recorded."""
+
+    async def statuses() -> list[httpx.Response]:
+        app = mcp_server.build_server(sessions).streamable_http_app(stateless_http=True)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app), base_url="https://mcp.example.pl"
+            ) as client,
+        ):
+            before = await client.get("/status")
+            with sessions.limiter.slot() as slot:
+                slot.stop(403, "odmowa dostępu", source="probe")
+            return [before, await client.get("/status")]
+
+    before, during = anyio.run(statuses)
+
+    assert (before.status_code, before.json()) == (200, {"status": "ok"})
+    assert during.status_code == 503
+    assert during.json()["status"] == "stopped"
+    assert "403" in during.json()["reason"]
+
+
+def test_a_server_for_many_people_has_a_thread_for_every_waiting_call(
+    sessions: Sessions,
+) -> None:
+    async def threads_at_once() -> int:
+        barrier = threading.Barrier(bootstrap.SHARED_WORKERS, timeout=10)
+        server = mcp_server.build_server(sessions, workers=bootstrap.SHARED_WORKERS)
+        async with Client(server), asyncio.TaskGroup() as group:
+            for _ in range(bootstrap.SHARED_WORKERS):
+                group.create_task(asyncio.to_thread(barrier.wait))
+        return barrier.parties
+
+    assert anyio.run(threads_at_once) > MAX_WAITING
 
 
 def test_parallel_calls_run_in_worker_threads(

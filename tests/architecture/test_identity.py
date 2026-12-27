@@ -16,15 +16,19 @@ from support.paths import REPO
 REPOSITORY = "https://github.com/MBratkowski/deweloperuch-mcp"
 # Changing the identifier must be a deliberate decision; only the version moves with releases.
 EXPECTED_USER_AGENT = f"deweloperuch-mcp/{metadata.version('deweloperuch-mcp')} (+{REPOSITORY})"
+EXPECTED_SERVER_USER_AGENT = EXPECTED_USER_AGENT.replace("-mcp/", "-mcp-server/", 1)
 BROWSER_TOKENS = ("Mozilla", "Chrome", "Safari", "AppleWebKit", "KHTML", "Gecko", "Firefox")
 
 
 def test_user_agent_is_pinned() -> None:
     assert identity.USER_AGENT == EXPECTED_USER_AGENT
+    assert identity.SHARED_SERVER_USER_AGENT == EXPECTED_SERVER_USER_AGENT
 
 
 def test_user_agent_does_not_imitate_a_browser() -> None:
-    found = [token for token in BROWSER_TOKENS if token.lower() in identity.USER_AGENT.lower()]
+    sent = f"{identity.USER_AGENT} {identity.SHARED_SERVER_USER_AGENT}".lower()
+
+    found = [token for token in BROWSER_TOKENS if token.lower() in sent]
 
     assert found == []
 
@@ -37,7 +41,8 @@ def test_base_url_is_the_service_origin() -> None:
 # --- one definition ------------------------------------------------------------
 
 UA_VARIABLE = re.compile(r"(?i)^(ua|user_agent)$|_user_agent$")
-PRODUCT_TOKEN = re.compile(r"deweloperuch-mcp/\d")
+SHARED_CONSTANTS = {"USER_AGENT", "SHARED_SERVER_USER_AGENT"}
+PRODUCT_TOKEN = re.compile(r"deweloperuch-mcp(-server)?/\d")
 """The project's identifier with a version: a copy, possibly of an older release's value."""
 
 
@@ -57,9 +62,10 @@ def _is_header_name(name: str | None) -> bool:
 
 
 def _is_shared_constant(node: ast.expr) -> bool:
-    # USER_AGENT, identity.USER_AGENT, config.USER_AGENT
-    return (isinstance(node, ast.Name) and node.id == "USER_AGENT") or (
-        isinstance(node, ast.Attribute) and node.attr == "USER_AGENT"
+    # USER_AGENT, identity.USER_AGENT, config.USER_AGENT; self._user_agent, the client's choice
+    # between the two constants (its assignment is checked like any UA-named variable)
+    return (isinstance(node, ast.Name) and node.id in SHARED_CONSTANTS) or (
+        isinstance(node, ast.Attribute) and node.attr in {*SHARED_CONSTANTS, "_user_agent"}
     )
 
 
@@ -127,6 +133,7 @@ def user_agent_definitions(source: str) -> list[int]:
         'client = Client(user_agent="deweloperuch-mcp/0.1")',
         "headers = dict(User_Agent=USER_AGENT_V2)",
         'ua = "deweloperuch-mcp/0.1"',
+        'NAME = "deweloperuch-mcp-server/0.1"',
         'DEFAULT_USER_AGENT: str = "deweloperuch-mcp/0.1"',
         'self._user_agent = f"deweloperuch-mcp/{VERSION}"',
         'user_agent = "deweloperuch-mcp/" + VERSION',
@@ -146,6 +153,8 @@ def test_guard_flags_own_user_agent(source: str) -> None:
         'client = Client(headers={"user-agent": config.USER_AGENT})',
         'kwargs = {**defaults, "Accept": "text/x-component"}',
         "ua = USER_AGENT",
+        'headers = {"User-Agent": self._user_agent}',
+        "self._user_agent = USER_AGENT if alone else SHARED_SERVER_USER_AGENT",
         "self._user_agent = user_agent",
         'HEADER_NAME = "User-Agent"',
         'message = "User-Agent is fixed by D9"',

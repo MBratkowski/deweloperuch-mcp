@@ -33,6 +33,19 @@ class MonotonicClock:
         self.now += seconds
 
 
+class ServiceTime:
+    """One time for the limiter, the client and the counts of a day, moved by hand."""
+
+    def __init__(self, start: dt.datetime) -> None:
+        self.now = start.timestamp()
+
+    def __call__(self) -> float:
+        return self.now
+
+    def date(self) -> dt.datetime:
+        return dt.datetime.fromtimestamp(self.now, dt.UTC)
+
+
 class FakeTime:
     """Wall clock that only moves when the code sleeps or the test advances it."""
 

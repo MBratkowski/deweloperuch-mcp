@@ -18,6 +18,7 @@ from mcp.types import CallToolResult
 from mcp.types.version import LATEST_HANDSHAKE_VERSION
 
 import deweloperuch_mcp.mcp_server
+from deweloperuch_mcp import bootstrap
 from deweloperuch_mcp.consumers.mcp import server as mcp_server
 from support.paths import TESTS
 from support.providers.mcp import TOOLS, data, text
@@ -144,6 +145,28 @@ def test_main_http_listens_only_on_this_computer_by_default(
         "json_response": True,
     }
     assert security == mcp_server.http_security([])
+
+
+def test_main_only_over_http_uses_a_session_for_many_people(
+    http_runs: list[tuple[str, dict[str, Any]]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+    build = mcp_server.build_server
+
+    def recorded(*args: Any, **options: Any) -> MCPServer[bootstrap.Session]:
+        built.append((args, options))
+        return build()
+
+    monkeypatch.setattr(mcp_server, "build_server", recorded)
+
+    mcp_server.main([])
+    mcp_server.main(["--http"])
+
+    assert built == [
+        ((), {}),
+        ((bootstrap.new_shared_session,), {"workers": bootstrap.SHARED_WORKERS}),
+    ]
+    assert len(http_runs) == 2
 
 
 def test_main_http_takes_an_address_and_public_hosts(
