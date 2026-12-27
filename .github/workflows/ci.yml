@@ -57,3 +57,7 @@ jobs:
           node-version: lts/*
       - run: make package
       - run: make smoke
+      - name: Check server.json as the MCP Registry does (nothing is published)
+        run: |
+          .github/scripts/install_mcp_publisher.sh "$RUNNER_TEMP/bin"
+          "$RUNNER_TEMP/bin/mcp-publisher" validate dist/server.json

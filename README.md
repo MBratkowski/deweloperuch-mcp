@@ -95,7 +95,7 @@ claude mcp add deweloperuch -- uvx deweloperuch-mcp
 }
 ```
 
-To run straight from GitHub instead of PyPI, use `uvx --from git+https://github.com/MBratkowski/deweloperuch-mcp@v0.1.3 deweloperuch-mcp` (`@v0.1.3` pins the release; drop it to follow `main`). `pip install deweloperuch-mcp` works too.
+To run straight from GitHub instead of PyPI, use `uvx --from git+https://github.com/MBratkowski/deweloperuch-mcp@v0.3.0 deweloperuch-mcp` (`@v0.3.0` pins the release; drop it to follow `main`). `pip install deweloperuch-mcp` works too.
 
 If a Windows MCP client cannot find `uvx`, use the full executable path from `(Get-Command uvx).Source` as `command`. Escape backslashes in JSON, for example `"C:\\Users\\YOUR_NAME\\.local\\bin\\uvx.exe"`. A source checkout instead uses `"command": "uv"` and `"args": ["run", "--directory", "C:\\path\\to\\deweloperuch-mcp", "deweloperuch-mcp"]`.
 
