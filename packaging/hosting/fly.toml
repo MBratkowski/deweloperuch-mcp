@@ -1,0 +1,25 @@
+# The hosted MCP server on Fly.io (D24). Deploy from the repository's root; see README.md.
+app = "deweloperuch-mcp"
+primary_region = "fra"
+
+# One machine only: the limit of 1 request per second is kept by one process (D22).
+# With a volume, "immediate" replaces the machine in place and never runs two.
+[deploy]
+strategy = "immediate"
+
+# The limiter's state and a recorded STOP outlive a restart (D23).
+[mounts]
+source = "data"
+destination = "/data"
+initial_size = "1GB"
+
+[http_service]
+internal_port = 8080
+force_https = true
+auto_stop_machines = "off"
+auto_start_machines = true
+min_machines_running = 1
+
+[[vm]]
+size = "shared-cpu-1x"
+memory = "512mb"

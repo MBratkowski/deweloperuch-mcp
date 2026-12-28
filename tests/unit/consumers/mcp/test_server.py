@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import threading
+from collections.abc import Iterator
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,12 @@ from mcp.types.version import LATEST_HANDSHAKE_VERSION
 from deweloperuch_mcp import bootstrap
 from deweloperuch_mcp.api.http.shared_use import MAX_WAITING
 from deweloperuch_mcp.consumers.mcp import server as mcp_server
+from deweloperuch_mcp.consumers.mcp.support import calls
+from deweloperuch_mcp.consumers.mcp.support.private_log import (
+    CALLS_LOGGER_NAME,
+    TALKATIVE_LOGGERS,
+    keep_questions_out_of_the_log,
+)
 from deweloperuch_mcp.errors import SERVICE_CHANGED
 from deweloperuch_mcp.usecases.get_government_statistics import GetGovernmentStatistics
 from deweloperuch_mcp.usecases.get_investment import GetInvestment
@@ -540,6 +547,18 @@ def test_the_default_server_opens_one_services_session(
     assert service.calls.call_count == 0
 
 
+@pytest.fixture
+def private_log() -> Iterator[None]:
+    """The log as ``main --http`` sets it, undone after the test."""
+    names = (calls.LOGGER_NAME, CALLS_LOGGER_NAME, *TALKATIVE_LOGGERS)
+    before = [(log, log.level, log.filters[:]) for log in map(logging.getLogger, names)]
+    keep_questions_out_of_the_log()
+    yield
+    for log, level, filters in before:
+        log.setLevel(level)
+        log.filters[:] = filters
+
+
 def over_http(
     server: MCPServer[bootstrap.Session], *requests: tuple[str, dict[str, Any], dict[str, str]]
 ) -> list[httpx.Response]:
@@ -610,6 +629,61 @@ def test_over_http_only_allowed_hosts_and_origins_are_answered(
     [answer] = over_http(server, ("tools/list", {}, headers))
 
     assert answer.status_code == status
+
+
+def test_the_log_of_a_shared_server_does_not_tell_what_was_asked(
+    server: MCPServer[bootstrap.Session],
+    service: respx.MockRouter,
+    caplog: pytest.LogCaptureFixture,
+    private_log: None,
+) -> None:
+    caplog.set_level(logging.INFO)
+    caplog.handler.setLevel(logging.NOTSET)  # as the server's own handler
+    location_routes(service)
+    service.get(INVESTMENT).respond(500, text="smolna")
+
+    def ask(tool: str, **arguments: Any) -> tuple[str, dict[str, Any], dict[str, str]]:
+        return "tools/call", {"name": tool, "arguments": arguments}, {}
+
+    over_http(
+        server,
+        ask("search_locations", query="krak"),
+        ask("get_investment", investment_slug="smolna"),
+        ask("search_offers", city="Sekretowo!"),
+        ask("search_offers", city="warszawa", status="sekret"),
+        ask("search_offers", city="warszawa", sekret=1),
+        ask("sekret"),
+    )
+
+    logged = [record.getMessage() for record in caplog.records]
+    assert [line.rsplit(",", 1)[0] for line in logged if line.endswith(" s")] == [
+        "search_locations: ok",
+        "get_investment: error",
+        "search_offers: error",
+        "search_offers: error",
+        "search_offers: error",
+        "(nieznane narzędzie): error",
+    ]
+    assert "ServiceError" in logged
+    # The test's own client logs each request to the server; it carries no arguments.
+    asked = re.compile("krak|smolna|sekret|warszawa", re.IGNORECASE)
+    assert [line for line in logged if asked.search(line)] == []
+
+
+def test_the_log_of_a_shared_server_tells_why_it_stopped(
+    server: MCPServer[bootstrap.Session],
+    service: respx.MockRouter,
+    caplog: pytest.LogCaptureFixture,
+    private_log: None,
+) -> None:
+    caplog.set_level(logging.INFO)
+    service.get(INVESTMENT).respond(403)
+
+    call(server, "get_investment", investment_slug="smolna")
+
+    logged = " ".join(record.getMessage() for record in caplog.records)
+    assert "ServiceBlockedError: STOP: HTTP 403 (odmowa dostępu)." in logged
+    assert "smolna" not in logged
 
 
 def test_over_http_the_status_tells_of_a_stop(sessions: Sessions, tmp_path: Path) -> None:
