@@ -205,7 +205,7 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - It listens on `127.0.0.1` unless told otherwise and answers only the hosts it is given (`--allowed-host`).
 - No sign-in: the data is public.
 
-**Before it is opened to other people:** the consent of the service's authors for a shared server, and a log without what people ask about (it holds the paths of failed requests). The bounds of a shared server are in D23.
+**Before it is opened to other people:** the consent of the service's authors for a shared server (given 2026-12-28, D24). The bounds of a shared server are in D23.
 
 ## D23. The bounds of a shared server (accepted 2026-12-27)
 
@@ -219,6 +219,17 @@ Documentation is written in English. Product text (tool descriptions, messages, 
 - **A User-Agent of its own:** `deweloperuch-mcp-server/<version> (+https://github.com/MBratkowski/deweloperuch-mcp)`, so the authors can tell the server from people's own programs and block it alone.
 
 **Consequences.** The counts live in the process: a restart begins them again. The STOP record is a file, so the hosting must keep the cache directory on a persistent disk; without one a restart would forget a 403. stdio and the CLI do not change.
+
+## D24. Hosting the shared server (accepted 2026-12-28)
+
+**Context.** On 2026-12-28 the authors of deweloperuch.pl agreed in writing to a server on the internet that works in Claude, also with an entry in Anthropic's directory, at no more than 1 request per second in total.
+**Decision.**
+- **The limit of 1 request per second is for the whole server, not per user.** One machine and one process keep it, so there is never a second copy: not for availability, and not during a deployment.
+- The files for Fly.io are in `packaging/hosting/`: an image built from the repository and `uv.lock`, a volume for the limiter and the STOP, and a static egress address by which the authors can recognize the server.
+- The log says which tool ran, how it ended and how long it took. It does not say what was asked, neither in our lines nor in those of the libraries (`consumers/mcp/support/private_log.py`). A crash still logs its traceback.
+- First a trial: the address is not announced anywhere. There is no sign-in, so anyone who has the address can use it.
+
+**Consequences.** A deployment or a restart means a short break. The people who use the server share its queue and its limit of the day (D23).
 
 ---
 

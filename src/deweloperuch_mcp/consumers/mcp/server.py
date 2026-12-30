@@ -32,7 +32,8 @@ message that names the tools to use, and calls none itself.
   what to change or that the series stopped (STOP); its ``detail`` (paths, statuses,
   bodies) goes only to the server log. Anything else -> a generic message; the
   traceback goes to the log. The log is stderr: stdout is the protocol (over HTTP it
-  carries only the web server's access log).
+  carries only the web server's access log). Over HTTP the log does not say what was
+  asked (``private_log``, D24).
 - Arguments off the input schema -> an error result in Polish: each field, what its
   schema allows (range, values, type) and what was given (``Server``, D12), instead of
   pydantic's English text. An argument the schema does not name -> an error result
@@ -50,6 +51,7 @@ import argparse
 import asyncio
 import json
 import re
+import time
 from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
@@ -72,6 +74,10 @@ from deweloperuch_mcp.consumers.mcp.prompts.check_developer_prompt import CheckD
 from deweloperuch_mcp.consumers.mcp.prompts.compare_cities_prompt import CompareCitiesPrompt
 from deweloperuch_mcp.consumers.mcp.prompts.find_apartment_prompt import FindApartmentPrompt
 from deweloperuch_mcp.consumers.mcp.support.calls import SessionContext
+from deweloperuch_mcp.consumers.mcp.support.private_log import (
+    keep_questions_out_of_the_log,
+    log_call,
+)
 from deweloperuch_mcp.consumers.mcp.support.prompt_base import PromptBase
 from deweloperuch_mcp.consumers.mcp.support.tool_base import ToolBase
 from deweloperuch_mcp.consumers.mcp.tools.estimate_property_value_tool import (
@@ -286,8 +292,25 @@ class Server(MCPServer[Session]):
         self, name: str, arguments: dict[str, Any], context: SessionContext | None = None
     ) -> CallToolResult | InputRequiredResult:
         """An argument the tool does not take is refused before the tool runs (the SDK
-        would drop it silently: a model's ``max_price`` would search without a limit)."""
+        would drop it silently: a model's ``max_price`` would search without a limit). Every
+        call is reported to the log (``private_log``)."""
         tool = next((t for t in await super().list_tools() if t.name == name), None)
+        outcome, start = "error", time.monotonic()
+        try:
+            result = await self._call_known_arguments(tool, name, arguments, context)
+            if isinstance(result, CallToolResult) and not result.is_error:
+                outcome = "ok"
+            return result
+        finally:
+            log_call(None if tool is None else tool.name, outcome, time.monotonic() - start)
+
+    async def _call_known_arguments(
+        self,
+        tool: McpTool | None,
+        name: str,
+        arguments: dict[str, Any],
+        context: SessionContext | None,
+    ) -> CallToolResult | InputRequiredResult:
         fields: dict[str, dict[str, Any]] = {}
         if tool is not None:
             fields = tool.input_schema.get("properties", {})
@@ -430,6 +453,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             parser.error("--host, --port i --allowed-host działają tylko z --http")
         build_server().run("stdio")
         return
+    keep_questions_out_of_the_log()
     build_server(new_shared_session, workers=SHARED_WORKERS).run(
         "streamable-http",
         host=options.host or HTTP_HOST,

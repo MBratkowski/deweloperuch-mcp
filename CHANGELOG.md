@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+- Maintenance, not part of the package: `packaging/hosting/`, the files that run the MCP server over HTTP on Fly.io (D24).
+
+### Changed
+- `deweloperuch-mcp --http` logs each tool, how the call ended and how long it took, and no longer what was asked. stdio logs as before.
+
 ## [0.3.1] - 2026-12-27
 
 ### Added

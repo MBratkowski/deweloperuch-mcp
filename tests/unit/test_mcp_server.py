@@ -122,6 +122,10 @@ def test_main_rejects_unknown_arguments(capsys: pytest.CaptureFixture[str]) -> N
 def http_runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, dict[str, Any]]]:
     """The transport and the options of each ``MCPServer.run``, which starts nothing."""
     runs: list[tuple[str, dict[str, Any]]] = []
+    # The log's settings are for the life of the process: not in the tests' own.
+    monkeypatch.setattr(
+        mcp_server, "keep_questions_out_of_the_log", lambda: runs.append(("private log", {}))
+    )
     monkeypatch.setattr(
         MCPServer,
         "run",
@@ -135,7 +139,8 @@ def test_main_http_listens_only_on_this_computer_by_default(
 ) -> None:
     mcp_server.main(["--http"])
 
-    [(transport, options)] = http_runs
+    [private, (transport, options)] = http_runs
+    assert private == ("private log", {})
     security = options.pop("transport_security")
     assert transport == "streamable-http"
     assert options == {
@@ -166,7 +171,7 @@ def test_main_only_over_http_uses_a_session_for_many_people(
         ((), {}),
         ((bootstrap.new_shared_session,), {"workers": bootstrap.SHARED_WORKERS}),
     ]
-    assert len(http_runs) == 2
+    assert [run for run, _ in http_runs] == ["stdio", "private log", "streamable-http"]
 
 
 def test_main_http_takes_an_address_and_public_hosts(
@@ -177,7 +182,7 @@ def test_main_http_takes_an_address_and_public_hosts(
         + ["--allowed-host", "mcp.example.pl", "--allowed-host", "mcp.example.com"]
     )
 
-    [(_, options)] = http_runs
+    [_, (_, options)] = http_runs
     assert (options["host"], options["port"]) == ("0.0.0.0", 8080)
     assert options["transport_security"] == mcp_server.http_security(
         ["mcp.example.pl", "mcp.example.com"]

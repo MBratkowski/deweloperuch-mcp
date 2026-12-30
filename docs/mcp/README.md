@@ -104,7 +104,8 @@ deweloperuch-mcp --http --host 0.0.0.0 --port 8080 --allowed-host mcp.example.pl
 - **After a 429** requests go on by themselves when its pause ends; after the third 429 of a UTC day, and after a 401, a 403 or a challenge, a person has to look and restart the server.
 - **`GET /status`** answers `200 {"status": "ok"}`, or `503 {"status": "stopped", "reason": "…"}` during any STOP. Point an uptime monitor at it. Do not use it as the hosting's restart check: a restart forgets the STOP of the process.
 - **Keep `$XDG_CACHE_HOME/deweloperuch-mcp` on a persistent disk**, so a recorded STOP outlives a restart, and run one copy of the server only.
-- **Not open to the public yet** ([D22](../decisions.md)): it waits for the consent of the service's authors.
+- **The log** says which tool ran, how it ended and how long it took, not what was asked.
+- The files that run it on Fly.io: [packaging/hosting](../../packaging/hosting/README.md) ([D24](../decisions.md)). It is not open to the public yet.
 
 ## Argument rules
 

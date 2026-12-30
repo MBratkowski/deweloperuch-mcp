@@ -1,0 +1,10 @@
+# What packaging/hosting/Dockerfile copies, nothing else.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!NOTICE
+!src
+!skills
+**/__pycache__
